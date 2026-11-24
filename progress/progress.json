@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T03:36Z",
+ "updated": "2026-11-24T03:43Z",
  "phase": "A",
- "now": "A2: locating features-007.npy on the cluster; then writing geometry/probe tests.",
+ "now": "B2: porting the BrainPy simulator and writing the 500-neuron reservoir generator (test first). A2 job 4777 running on spark-91d0.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 0,
  "gpu_hours_cap": 300,
@@ -19,7 +19,7 @@
    "phase": "A",
    "name": "Compression vs readout-limit probes",
    "status": "doing",
-   "note": "Locating pilot features (A1:4 local; A2:7 on cluster?)"
+   "note": "Slurm 4777 (CPU) running probes P1-P5 on cached pilot features; hashes of features-004/007 verified"
   },
   {
    "id": "A3",
@@ -39,15 +39,15 @@
    "id": "B1",
    "phase": "B",
    "name": "Reservoir source manifest",
-   "status": "todo",
-   "note": ""
+   "status": "done",
+   "note": "Maass 2002 Appendix B read (author PDF pp.26-27). tau_m 30ms, single tau_s 3ms, C EE.3 EI.2 IE.4 II.1, lambda 2, A ratios 1:2:-.63:-.63"
   },
   {
    "id": "B2",
    "phase": "B",
    "name": "Simulator port and reservoir generator",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "Porting lif/simulator; writing reservoir generator tests"
   },
   {
    "id": "B3",
@@ -132,7 +132,17 @@
   {
    "time": "2026-11-24T03:36Z",
    "text": "A1 complete: pilot tables in paper/pilot/ (arms, per_subject, paired, trajectories). Tests 35 passed."
+  },
+  {
+   "time": "2026-11-24T03:43Z",
+   "text": "A2 code committed; first job 4776 failed in 2 s (snapshot checksum listed itself) - fixed, resubmitted as 4777."
+  },
+  {
+   "time": "2026-11-24T03:43Z",
+   "text": "B1 complete: protocol/source-manifest.md + reservoir.json from Maass 2002 Appendix B; all fallback values replaced by source values."
   }
  ],
- "jobs": []
+ "jobs": [
+  "4777 conf-a2 (CPU, spark-91d0): A2 probes on pilot features"
+ ]
 }
