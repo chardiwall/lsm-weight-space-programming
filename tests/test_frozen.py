@@ -27,5 +27,6 @@ def test_frozen_protocol_if_present():
     assert d['splits_sha256'] == json.loads((ROOT / 'protocol/splits.json').read_text())['sha256']
     assert d['prompt_sha256'] == hashlib.sha256((ROOT / 'protocol/llm-prompt.md').read_bytes()).hexdigest()
     assert d['reservoir_sha256'] == hashlib.sha256((ROOT / 'protocol/reservoir.json').read_bytes()).hexdigest()
-    assert d['llm'] == {'cli': 'codex', 'model': 'gpt-6-astra', 'model_reasoning_effort': 'high'}
+    assert {k: d['llm'][k] for k in ('cli', 'model', 'model_reasoning_effort')} == \
+        {'cli': 'codex', 'model': 'gpt-6-astra', 'model_reasoning_effort': 'high'}
     assert d['budget'] == choose_budget(d['t_gpu_hours_per_evaluation'])[0]

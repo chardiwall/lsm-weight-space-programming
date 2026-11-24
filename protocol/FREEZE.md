@@ -11,4 +11,6 @@ project AGENTS.md files; the prompt (hash in frozen.json) did not change.
 
 ## Deviations after the freeze
 
-(none yet)
+- 2026-11-24 05:10Z: test-only fix in `tests/test_frozen.py` (compare the three frozen LLM keys; frozen.json also
+  carries an isolation note). Gate semantics clarified in `splits.load_test_release`: freeze-v1 must be HEAD or an
+  ancestor of HEAD, because PLAN B10's unlock commit necessarily follows the tag. No protocol value changed.

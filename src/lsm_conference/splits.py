@@ -2,9 +2,9 @@
 
 Development = every ibmGestureTrain recording (expected 1,077 recordings, 23 subjects); 5 subject-grouped folds,
 seed 20261124, every class in every fold (lsm_conference.folds.group_folds). Only file names are listed here.
-The official test (ibmGestureTest) may be read only when HEAD carries tag freeze-v1 and protocol/frozen.json has
-"test_unlocked": true. In a cluster snapshot, which has no .git, tags come from the GIT_TAGS file that
-slurm/snapshot.sh writes and SHA256SUMS covers.
+The official test (ibmGestureTest) may be read only when tag freeze-v1 is HEAD or an ancestor of HEAD (the unlock
+commit necessarily follows the tag) and protocol/frozen.json has "test_unlocked": true. In a cluster snapshot, which
+has no .git, this comes from the GIT_TAGS file that slurm/snapshot.sh writes and SHA256SUMS covers.
 """
 import hashlib
 import json
@@ -43,18 +43,18 @@ def splits_document(records):
     return body | {'sha256': hashlib.sha256(blob).hexdigest()}
 
 
-def _tags(repo):
+def _frozen(repo):
     tags = Path(repo) / 'GIT_TAGS'
     if tags.exists():
-        return tags.read_text().split()
-    r = subprocess.run(['git', '-C', str(repo), 'tag', '--points-at', 'HEAD'], capture_output=True, text=True)
-    return r.stdout.split()
+        return 'freeze-v1' in tags.read_text().split()
+    r = subprocess.run(['git', '-C', str(repo), 'merge-base', '--is-ancestor', 'freeze-v1', 'HEAD'], capture_output=True)
+    return r.returncode == 0
 
 
 def load_test_release(dvs_root, repo):
     """Return the test recording paths, only after the freeze; raises RuntimeError otherwise."""
     frozen = Path(repo) / 'protocol/frozen.json'
     unlocked = frozen.exists() and json.loads(frozen.read_text()).get('test_unlocked') is True
-    if not (unlocked and 'freeze-v1' in _tags(repo)):
+    if not (unlocked and _frozen(repo)):
         raise RuntimeError('test release sealed')
     return sorted((Path(dvs_root) / 'DVSGesture/ibmGestureTest').rglob('*.npy'))

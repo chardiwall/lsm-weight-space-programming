@@ -36,3 +36,14 @@ def test_splits_json_hash_is_stable(tmp_path):
     b = splits.splits_document(splits.development_records(root))
     assert a['sha256'] == b['sha256'] and len(a['sha256']) == 64
     assert set(a['fold_of_subject']) == {f'user{s:02d}' for s in range(1, 13)}
+
+
+def test_unlock_needs_freeze_tag_in_history_and_flag(tmp_path):
+    repo = tmp_path / 'repo'; (repo / 'protocol').mkdir(parents=True)
+    (repo / 'protocol/frozen.json').write_text(json.dumps({'test_unlocked': True}))
+    (repo / 'GIT_TAGS').write_text('')
+    with pytest.raises(RuntimeError, match='test release sealed'):
+        splits.load_test_release(tmp_path, repo)
+    (repo / 'GIT_TAGS').write_text(' freeze-v1')
+    (tmp_path / 'DVSGesture/ibmGestureTest/user24_led').mkdir(parents=True)
+    assert splits.load_test_release(tmp_path, repo) == []
