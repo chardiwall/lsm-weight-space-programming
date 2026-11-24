@@ -1,88 +1,527 @@
-# Weight-space programming for a single spiking reservoir
+# Programming a spiking reservoir with an LLM: plan
 
-> Review draft for Claude and the paper owner. Each unchecked item is planned work. The experiment settings will be frozen before confirmation.
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans (or superpowers:subagent-driven-development) to carry out this plan task by task. Tick each `- [ ]` box when its "Done when" line holds. The owner authorized autonomous execution of this plan on 24 November 2026. The per-step owner confirmation in `../AGENTS.md` is waived for tasks written here. Every other rule in `../AGENTS.md` and `AGENTS.md` applies.
 
-**Question.** Can an LLM improve held-out DVS Gesture accuracy by directly editing the recurrent weights of one 500-neuron liquid state machine?
+**Goal:** Deliver (A) the evidence package for a NICE 2027 paper built on the completed DVS Gesture pilot by 28 November 2026, and (B) a frozen, confirmatory follow-up that tests LLM edits to the recurrent weights of one 500-neuron reservoir.
 
-**Confirmed scope.** The main contrast is LLM-edited versus original weights. A simple recurrent gain control checks whether uniform scaling suffices. The larger sizes, other reservoir families, N-MNIST, SHD and cross-task transfer are follow-ups. Scaling preserves average recurrent in-degree. Improvement means better performance on unseen examples of the same task.
+**Architecture:** Phase A only reads existing pilot results and cached features and writes tables, figures and a fact sheet. Phase B ports the tested LIF simulator into `lsm_conference`, builds one reconstructed reservoir per seed, runs six arms through one shared evaluator on the DVS Gesture training release, freezes everything, then scores the official test release once.
 
-**Proposed for review.** Prioritize the best-documented original source, allow bounded changes in selected weight magnitudes, and return validation accuracy, firing rates and class separation to the LLM. The family, edit bounds, evaluator budget and final split require decisions below. The earlier Gesture pilot also changed input gain and membrane settings, so its score cannot isolate recurrent edits.
+**Tech stack:** Python ≥ 3.11, NumPy, existing `lsm_conference` utilities, BrainPy/JAX simulator ported from `../src/lsm_search`, pycma for CMA-ES, matplotlib for figures, Slurm GPU jobs, Codex CLI with `gpt-6-astra` for the LLM arm.
 
-## How the experiment fits together
+**Specs:** this file. Evidence it relies on: `../side_studies/dvsgesture_wsp/FINAL-SUMMARY.md` (pilot), `../reports/lsm-paper-technical-design.md` §2 (model equations 3–6), `../research_notes/weight-space-programming-paper-plan-2026-11-14.md` §§6–8 (leakage rules and metric definitions).
+
+---
+
+## At a glance (owner summary)
+
+**What we want to find out**
+
+| | Question | Data | Status |
+|---|---|---|---|
+| **Paper (Phase A)** | When an LLM is allowed to program a spiking reservoir under a fixed evaluation budget, what does it change, and does that improve held-out accuracy over random search? | Completed 10,000-neuron pilot, DVS Gesture training release | Results exist. Needs analysis and figures only. |
+| **Follow-up (Phase B)** | Does an LLM that may edit **only recurrent weights** improve held-out accuracy over the same reservoir at a tuned operating point, and over non-LLM search with the same edit rules and budget? | New 500-neuron reservoir, 5 seeds, official DVS Gesture test used once | Not started. |
+
+**What the pilot already says (measured, from `FINAL-SUMMARY.md`)**
+- LLM arm 139/208 = 66.8 %, random search 127/208 = 61.1 %, exact McNemar p = 0.088. This is not significant.
+- The LLM's kept changes were input gain ×1.5 and τ_m 20 → 6 ms. It did not improve the recurrent structure.
+- Raw input counts with ridge (no reservoir) came within 1–5 points of the random reservoir.
+- The paper reports exactly this. Its claims are limited to DVS Gesture, one LLM and one seed.
+
+**How Phase B decides the answer**
+- **Primary contrast:** LLM-edited (L) minus the tuned original (T), measured as recording-level test accuracy averaged over 5 seeds.
+- **Success:** the estimate is ≥ +3 points **and** the lower 95 % bound is > 0.
+- **Inconclusive:** the interval includes 0 but the estimate is ≥ +3. **Negative:** the estimate is < +3.
+- The study is reported whatever the outcome.
+- **LLM-specific credit:** L must also beat class-gain CMA-ES (C), hill-climbing (H) and random edits (R). These are Holm-corrected over three contrasts.
+
+**Phase B arms.** Every arm starts from the same reservoir for a given seed and uses the same evaluator.
+
+| Arm | What changes | Search |
+|---|---|---|
+| O original | Nothing. The reconstructed source reservoir. | 1 evaluation (reference only) |
+| T tuned original | One global input gain and one global recurrent gain | 5 × 5 grid = 25 evaluations |
+| C class gains | 4 multipliers: E→E, E→I, I→E, I→I | CMA-ES, B evaluations |
+| R random edits | Shared patch rules | B independent random patches, best kept |
+| H hill-climber | Shared patch rules | Random patch on the incumbent, kept if better, B evaluations |
+| L LLM edits | Shared patch rules | Codex `gpt-6-astra`, kept if better, B evaluations |
+
+C, R, H and L all start from T and may change only recurrent-weight magnitudes. B = 50, reduced by the cost rule in Task B8.
 
 ```mermaid
 flowchart LR
-    R[Published reservoir] --> P[Validate simulator and split]
-    P --> A[Original and edited reservoirs]
-    A --> D[Refit ridge and score development data]
-    D -. Validation feedback .-> A
-    D --> F[Freeze candidates and analysis]
-    F --> T[Score held-out subjects once]
-    F --> H[Compare input and liquid features]
+    subgraph A[Phase A — by 28 Nov]
+      A1[Pilot tables] --> A3[Figures]
+      A2[Representation analysis] --> A3 --> A4[Fact sheet for paper]
+    end
+    subgraph B[Phase B — follow-up]
+      B1[Source manifest] --> B2[Simulator port] --> B3[Splits + audit]
+      B3 --> B4[Evaluator] --> B5[Baselines O, T, input-only]
+      B5 --> B6[Patch rules + C, R, H] --> B7[LLM arm] --> B8[Cost pilot + FREEZE]
+      B8 --> B9[Search runs] --> B10[Test unlock once] --> B11[Analysis]
+      B9 --> B12[Representation + dynamics]
+    end
 ```
 
-The loop uses development data. The held-out score is a terminal step. Each condition uses the same event encoder, training recordings, class labels and readout fitting rule. The input-only baseline sends preprocessed events directly to ridge using the same observation windows.
+**Check the plan against your aim.** Each aim points to the task that delivers it:
+- The paper states what the LLM changed → A1 trajectory table and A3 figure 1.
+- The paper shows whether the liquid adds information over raw input → A2.
+- Recurrent edits are isolated from other changes → B6 validator tests: every non-recurrent array is hash-identical.
+- The LLM is compared fairly → B6 and B7 share one patch space and one budget, and failed proposals count.
+- Test data cannot leak into search → B3 sealing, B8 freeze tag, B10 single unlock.
+- A null result is still publishable → B11 reports every arm and every failure.
+- Building from scratch is studied later → Follow-ups F1.
 
-## Experiments and acceptance checks
+---
 
-| ID | Experiment | Comparison | Evidence to save |
-|---|---|---|---|
-| E0 | Source fidelity | Simulator versus published equations and available reference traces | Parameter provenance, signed impulse tests, delay and reset tests, replay hashes |
-| E1 | Value of the liquid | Input-only ridge versus original reservoir ridge | Subject and recording IDs, paired predictions, accuracy and macro-F1 |
-| E2 | Weight-space programming | Paired original, scalar gain, random edits, adaptive non-LLM search and LLM edits | Candidate ledgers, bounds checks, selected weight hashes, test accuracy differences |
-| E3 | What the readout sees | Input, original liquid and edited liquid. Compare all neurons, random subsets and full-state PCA at matched feature counts | PCA spectrum, participation ratio, separation and decoding curves |
-| E4 | Dynamics | Original versus edited, with recurrence disabled as a filter control for the memory probe | Rate and synchrony summaries, repeat reliability and memory curves |
+## Owner decisions (frozen 24 November 2026)
 
-### E0. Qualify one reservoir and one split
+| Decision | Value |
+|---|---|
+| Venue | NICE 2027, regular paper, 4–8 pages, deadline 1 Dec 2026 AoE (website extension; the EasyChair page still says 11 Nov). |
+| Paper framing | Route B. Exploratory paper on the existing pilot. This file's Phase B is the follow-up protocol. |
+| Paper research question | The Phase A question above, with claims scoped to DVS Gesture and the 10k-neuron pilot. |
+| Reservoir model | Existing current-based LIF (technical design §2, Eqs. 5–6) with Maass-style distance-dependent E/I connectivity at N = 500. It is a **documented reconstruction**, not a reproduction. Dynamic synapses are omitted and declared. |
+| Controls | Tuned original T and same-budget class-gain CMA-ES C are required. |
+| Official test | `ibmGestureTest` may be scored **once**, after the B8 freeze. |
+| Budget | B = 50 evaluations per search arm, 5 paired seeds, one LLM run per seed, practical margin +3 points of accuracy. |
+| Compute cap | 300 GPU-hours for all of Phase B. |
+| LLM | Codex CLI, model `gpt-6-astra`, `model_reasoning_effort="high"`, as in the pilot. |
+| Building from scratch | A follow-up arm (F1), outside Phase B. |
 
-- [ ] Audit the Maass, Kaiser and Wijesinghe source configurations. Record native size, neuron and synapse equations, integration and units, delays, E/I identity, topology, initial weight laws, observation and reference evidence. Compare the original papers with the summary table. Among single-liquid configurations, rank exact-size candidates with sufficient dynamics detail first, then rank by available reference evidence. If no native 500-neuron configuration qualifies, choose a well-specified single-liquid source and document the 500-neuron graph as an adaptation. Record the Gesture input adapter separately. Use released weights or seeds where applicable. Choose before collecting new accuracy results and disclose prior pilot exposure. If source traces are unavailable, validate analytic cases and label the model reconstructed. [Maass](https://www.lsm.tugraz.at/papers/lsm-nc-130.pdf), [Kaiser](https://anandsubramoney.com/files/pdfs/kaiser_biom2017.pdf), [Wijesinghe](https://doi.org/10.3389/fnins.2019.00504)
-- [ ] Write discrete-time updates with units and event ordering. For a linear decay integrated exactly between impulses, `beta = exp(-dt/tau)` with `dt` and `tau` in seconds. Test the relevant synaptic responses, delay timing, sign, reset and deterministic replay against a reference calculation. Any simulator imported from the original workspace must pass the selected source's checks.
-- [ ] Verify exposure across previous Gesture runs. Group recordings, crops and windows by subject. Keep separate training, development selection and final test roles. Use the official test once if an exposure audit verifies it remains untouched and its use is approved for this study. Otherwise require a genuinely unused cohort for confirmation or report the analysis as exploratory. Publish split rules and hashes with no recording data. [DVS Gesture source](https://openaccess.thecvf.com/content_cvpr_2017/papers/Amir_A_Low_Power_CVPR_2017_paper.pdf), [GroupKFold](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html)
+## Global constraints (every task)
 
-### E1. Fit input-only and original-reservoir baselines
+- **Test first.** For each task: write the named tests, run them and see them fail, implement, see them pass, then commit. Run the tests with `python -m pytest -q`.
+- **Files** stay under 200 lines (300 at most). Use one module per concept, dataclasses for configs, pure functions for maths, and shape comments such as `(B, T, N)`.
+- **Ported code** keeps a header with the source path, the parent-repo commit or snapshot hash, and the licence. Reuse `lsm_conference.{aedat,events,features,folds,ridge,records}` unchanged.
+- **Number labels.** Every number in a report or ledger is labelled `measured`, `derived` or `UNVERIFIED`, as in the pilot. Values marked UNVERIFIED in this plan are frozen choices, not cited facts.
+- **Units.** Time in seconds in code. `beta = exp(-dt/tau)` with `dt = 0.001 s`. Weights are voltage-equivalent jumps. OFF events are a separate input channel, never a negative current.
+- **Data.** Datasets and raw outputs live outside Git, under `$DVS_ROOT` (the directory containing `DVSGesture/`, as passed via `--root` in `../side_studies/dvsgesture_wsp/a2.sbatch`) and `$RUN_ROOT` (default `../results/conference/`). Commit summaries and small JSON/CSV only.
+- **Slurm.** Copy the header style of `../side_studies/dvsgesture_wsp/a2.sbatch`: `--partition=gpu --account=hpc --gres=gpu:1 --no-requeue --exclude=spark-2c1b`. Log every job ID, wall time and GPU-hours in `../COLLABORATION.md`. Check out an immutable code snapshot per job: copy the files and verify a `SHA256SUMS`, as the pilot did.
+- **Ledger.** Every evaluation, including failed, rejected or non-finite ones, appends one JSON line to `$RUN_ROOT/<seed>/<arm>/ledger.jsonl`. Each line holds: arm, seed, index, patch or parameters, weight SHA-256, CV accuracy, per-class recall, E/I rates, wall seconds, GPU seconds, status.
+- **Commits.** The author is the repository owner's configured Git identity. Messages are plain and carry no co-author or tool-attribution trailers. Commit to `main` after each task.
+- **Stop rule.** Stop and write `BLOCKED.md` (cause, evidence, options) **only** if one of these happens:
+  1. a test-set file is opened before B10;
+  2. the B8 cost rule cannot fit the cap even at B = 12 and 3 seeds;
+  3. the simulator fails a B2 reference test after two fix attempts;
+  4. an exposure-audit finding shows `ibmGestureTest` was previously read.
 
-- [ ] Freeze ON/OFF channels, time binning, input adapter, state variable, observation windows and a recording-level prediction rule using training and development data. Use matching time windows for input-only counts and liquid features. Count each held-out recording once.
-- [ ] For each reservoir seed, save `W_in`, `W_rec` and topology hashes. Fit one-hot ridge with a train-fitted scaler. Keep the same ridge rule across arms. Use fixed subject-grouped development folds for candidate ranking. Tune ridge only within each fold's fitting subjects, or fix its penalty in the pilot. Fit every candidate's readout from its own states. Verify zero subject overlap and that adding evaluation rows cannot change fitted preprocessing or readout parameters. [scikit-learn leakage guidance](https://scikit-learn.org/stable/common_pitfalls.html)
-- [ ] Save recording ID, subject ID, true label, predicted class, model seed and arm. An input-only win is an interpretable result. Compare the baseline diagnostics and confirm class coverage before editing weights.
+  Otherwise apply the written fallback and continue.
 
-### E2. Edit recurrent weights and confirm the result
+## Review focus
 
-- [ ] Use a deterministic patch format with existing edge IDs and positive magnitude multipliers. Bounds apply to total change from the original. Freeze edge selectors, changed fraction, gains, shared folds and candidate budget after a training-only pilot. Reject missing edges and nonfinite or out-of-bound multipliers. Test that the input map, signs, graph, delays, neuron parameters and short-term plasticity parameters are identical across arms.
-- [ ] Run five paired reservoir arms. **Original** uses unchanged weights. **Scalar gain** applies one multiplier to the full matrix. **Random edits** sample independently from the frozen patch rules. **Adaptive non-LLM search** uses a proposed hill-climber that samples legal changes of the incumbent and keeps the better development result. **LLM edits** use the same patch rules and candidate evaluator, with no reservoir gradient training. Include the original as the fallback incumbent. Use the same candidate allowance across edit arms. Count failed proposals. Add a secondary E/I connection-class gain control by matching total magnitude change per class to the selected LLM edit. [Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/)
-- [ ] Freeze a weight inspection schema with connection-class summaries, per-neuron strengths and bounded edge-ID lookup. Let the LLM emit patches for a trusted evaluator with fixed tools and no arbitrary code execution. Give both adaptive arms access to the same weight summaries and permitted development feedback. Record model ID, date, sampling settings, all prompts and patches, evaluation counts, resource use and the permitted feedback fields. Estimate token and simulation cost in the pilot.
-- [ ] Fit ridge on each candidate's fitting folds and rank candidates by mean grouped validation accuracy using a deterministic tie break. Give neither search process access to held-out subjects. Record the development-to-test accuracy gap. Before unlocking test, freeze the selected matrices, run count and exact final fitting pool. Refit ridge on all eligible development subjects using the same fitting rule for every final matrix. Score the held-out subjects once.
-- [ ] Estimate the edited-minus-original gain in recording-level accuracy, averaged over independent paired reservoir seeds and edit runs. Predefine the practical margin and clustered uncertainty method. Use pilot variation to estimate sensitivity at the available subject count. Show subject-level and seed-level results. Check the assumptions and resolution of any subject-level paired test. A positive estimate with a lower confidence bound above zero supports improvement. Control multiplicity across prespecified secondary contrasts and require positive evidence against adaptive search and connection-class gain before attributing a benefit to LLM-specific editing. Treat wide intervals as inconclusive.
+1. **Test leakage.** Any code path that lists or decodes `ibmGestureTest` before the `freeze-v1` tag must raise. Pinned by B3 `test_test_release_sealed`.
+2. **Edits leaking outside recurrent magnitudes.** A patch that changes a sign, adds an edge or touches `w_in` or τ must be rejected. Pinned by B6 `test_patch_preserves_everything_else`.
+3. **Unequal budgets.** Failed or invalid proposals count against B for every arm. Pinned by B6 `test_failed_proposal_consumes_budget`.
+4. **Readout fitted on evaluation rows.** Adding held-out rows must not change the scaler or ridge weights. Pinned by B4 `test_heldout_rows_do_not_change_fit`.
+5. **Silent or saturated reservoirs** must yield a finite score and be flagged, not crash. Pinned by B4 `test_silent_reservoir_scores_chance`.
 
-### E3. Separate loss of usable features from readout sampling
+---
 
-- [ ] Test the hypothesis that the liquid reduces usable feature dimension. Use matched recordings and windows. Measure within- and between-class Euclidean distances under prespecified scaling, the covariance spectrum and participation ratio, `PR = (sum eigenvalues)^2 / sum(eigenvalues^2)`. Report the finite-sample rank cap, compare native and matched widths for both input and liquid, and flag undefined PR for constant features. Label any separation measure returned as feedback as an optimized diagnostic.
-- [ ] Fit ridge using all observed neurons, repeated random neuron subsets, and full-state PCA at the same feature width as each subset. Fit each transform on training data. Also compare time-resolved and pooled features with matched input history. Save accuracy-versus-width curves and variation over subset seeds. [PCA documentation](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html)
-- [ ] Evidence for harmful compression requires both lower effective dimension and weaker held-out decoding under the defined probes. Recovery with all neurons supports a sampling limit. Recovery with time-resolved features supports an aggregation limit. Recovery after weight editing supports the proposed mechanism, while an accuracy gain alone leaves the mechanism unresolved.
+## Phase A — pilot evidence for the 1 December paper
 
-### E4. Measure reliability, correlation and fading memory
+Phase A reads only existing files. It runs no new search, opens no confirmation payload and touches no official test. The pilot's confirmation set was used once already, so every Phase A analysis is **post hoc** and labelled as such. All output goes to `paper/pilot/`, with the reusable maths in `src/lsm_conference/`. `$PILOT` = `..` (the parent `lsm-search` directory).
 
-- [ ] Replay selected inputs with independent input-event time jitter. Freeze the jitter distribution, physical magnitude and boundary handling in the pilot. Hold network and initial-state policy fixed. Measure repeat covariance divided by mean repeat variance across inputs, paired RMSE and mean bias. Report undefined constant features. Record Pearson neuron correlation, synchrony, firing rates and silent fraction on matched windows.
-- [ ] Use controlled independent inputs for lag decoding and different past histories followed by an identical suffix for state decay. Compare original and edited reservoirs with a recurrence-disabled control using the same input and observation filters. Report rates alongside the comparison because removing recurrence can change firing. Plot lag decoding and per-neuron RMS state difference over the common suffix. Freeze probe duration, distance cutoff and lag grid before evaluation.
+### Task A1: Pilot result tables
 
-## Follow-ups
+**Files:** create `src/lsm_conference/stats.py`, `scripts/pilot_tables.py`, `tests/test_stats.py`, `tests/test_pilot_tables.py`.
 
-- [ ] Repeat the paired study at 4,000 and 10,000 neurons, preserving expected recurrent in-degree and the initial weight law. Record connection-class degrees, geometry, rates, resource use and the effect of edits at each size. Interpret size effects with the same feature and readout probes.
-- [ ] Run the other eligible single-reservoir families and the N-MNIST and SHD tasks, including the Deckers ELSM for SHD. Keep the input adapter fixed within each paired comparison. Use verified source readouts plus ridge, ANN, SNN and Bayesian softmax on the same cached states where compatible. Fit each readout independently. [Deckers](https://doi.org/10.3389/fnins.2022.1023470)
-- [ ] Test transfer by replacing the target reservoir's recurrent weights with compatible weights edited on the source task. Compare source weights before and after the edit, plus target-optimized weights. Keep the target input adapter fixed and refit each target readout.
+**Interfaces:**
+- `mcnemar_exact(b: int, c: int) -> float`: two-sided exact binomial p-value.
+- `wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]`.
+- `discordant(correct_a: np.ndarray, correct_b: np.ndarray) -> tuple[int, int]` returns (only A correct, only B correct).
+- `pilot_tables(pilot_root: Path, out: Path) -> None` writes CSVs.
 
-## Work and review handoff
+**Tests (pinned values):**
+- `mcnemar_exact(27, 15)` ≈ 0.08843 (abs 1e-5) and `mcnemar_exact(25, 15)` ≈ 0.15386 (abs 1e-5). These match FINAL-SUMMARY.
+- `wilson(139, 208)` ≈ (0.60174, 0.72869) (abs 1e-4), matching `confirmation-A2.json`.
+- `test_pilot_tables` builds a temporary `pilot_root` holding three fake `confirmation-A*.json` files and a fake `manifest.json` (4 subjects × 3 recordings). It asserts the per-subject accuracy CSV has 4 rows per arm and that the discordant counts match a hand count.
 
-| Work | Proposed artifact | Acceptance |
-|---|---|---|
-| Source and split | `protocol/source-and-split.md` and split manifest | Source discrepancies and prior test exposure are resolved or named |
-| Simulator and readout | Source-specific backend tests plus audited event, grouped fold and ridge reuse | Impulse, sign, timing, replay and train-only fitting checks pass |
-| Edit evaluator | Patch validator, per-run ledger and selection tests | Forbidden edits fail, paired starts match and candidate counts reconcile |
-| Analysis | Frozen configuration, paired predictions, metrics and figures | Test is scored after freeze and all runs, including failures, enter the report |
+**Outputs written by running `python scripts/pilot_tables.py --pilot-root .. --out paper/pilot`:**
+- `arms.csv`: one row per arm with selection, confirmation, Wilson 95 % interval, evaluations, search GPU-hours and spike rate. Sources: `results/dvsgesture-wsp-phase3/*.json`, `results/dvsgesture-wsp-a2-results/summary.json` and FINAL-SUMMARY cost lines.
+- `per_subject.csv`: confirmation accuracy per subject per arm. Map clips to subjects using `manifest.json` `confirmation_paths` (the `userNN_` prefix), in the same order as `labels`.
+- `paired.csv`: A2 against A1 and A2 against A0, with discordant counts and exact McNemar p. Also the re-split from `results/dvsgesture-wsp-exploratory/summary.json`, labelled exploratory.
+- `trajectory_A2.csv`: one row per trial (0–11) and per follow-up run (A2x 000–003). Columns: trial, parent, kept, selection accuracy, spike rate, and `change`, a one-line description from the first paragraph of `side_studies/dvsgesture_wsp/{candidate,followup}_NNN.md`. Sources: `results/dvsgesture-wsp-a2-results/{,A2x/}evaluation-NNN.json`.
+- `trajectory_A1.csv`: the same columns from `results/dvsgesture-wsp-5aa1339ab1d27e9e/evaluation-NNN.json`.
 
-The conference package includes `lsm_conference.aedat.read_ibm_aedat`, `lsm_conference.folds.group_folds`, `lsm_conference.features.pool_spikes` and `lsm_conference.ridge.fit_ridge`. Verify the pinned environment before implementation.
+**Done when:** the tests pass, all five CSVs exist, and the `arms.csv` confirmation counts equal 129, 127 and 139 out of 208.
+**Commit:** `Add pilot result tables for the conference paper`
 
-1. **Claude review.** Completed on the first draft. Findings covered attribution, the weight inspection interface, independent test exposure and power, repeated validation, source fidelity, and feature and dynamics controls.
-2. **Owner review.** Confirm the source choice rule, allowed edits and feedback, and the adaptive non-LLM control. Later review the frozen split, effect size, repeats and budget using E0 and pilot evidence.
-3. **Paper outputs.** Main table with paired arm differences and uncertainty, one dimension and decoding figure, one sampling curve, and an appendix with dynamics, costs, failures and provenance. Report the result even if weights fail to improve performance.
+### Task A2: Post-hoc representation analysis on development data
 
-**Review history.** 24 November 2026. Claude reviewed the first draft. The revised plan records the adaptive control, inspection limits, grouped validation, exposure audit, native-size rule and matched feature probes. Source selection, test availability and pilot thresholds remain open for owner review.
+**Purpose:** test whether the liquid adds usable information over raw input, and whether A2 changed that. Use **search-train only** (682 recordings, 15 subjects) with 5-fold subject-grouped CV, so neither the selection set nor the confirmation set is reused.
+
+**Inputs:**
+- A0: `results/dvsgesture-wsp-25081ca8fc85c105/input-frames.npz`. Keys `frames (869,16,2048)`, `labels`, `train (682,)`, `selection`.
+- A1:4: `results/dvsgesture-wsp-5aa1339ab1d27e9e/features-004.npy (869,160000)`.
+- A2:7: `features-007.npy`. Its `feature_sha256` is in `results/dvsgesture-wsp-a2-results/evaluation-007.json`.
+  - First search the cluster copy of `results/` (see `../COLLABORATION.md` for host and paths).
+  - If it is absent, rebuild it with one Slurm job from the A2 evaluator snapshot `90695498fad49946`, following the `a2.sbatch` argument order with trial 7. Accept the result only if both weight hashes and the feature SHA-256 match `evaluation-007.json`.
+  - If they don't match after one retry, report A2 as "not reproduced" in A4 and continue with A0 and A1.
+- Subject IDs: `group_folds` from `lsm_conference.folds` needs the subject per row. Take it from the same manifests the pilot used, via the `side_studies/dvsgesture_wsp/data.py` `discover` order.
+
+**Files:** create `src/lsm_conference/geometry.py`, `scripts/pilot_representation.py`, `tests/test_geometry.py`.
+
+**Interfaces:**
+- `participation_ratio(x: np.ndarray) -> float | None` for `x (m, d)`. Centre the data. PR = (Σλ)² / Σλ². Return `None` if total variance is 0.
+- `effective_rank(x) -> float | None`: exp(−Σ p log p), with p = λ / Σλ.
+- `scatter_ratio(x, y) -> float | None`: trace(S_between) / trace(S_within).
+- `matched_width_curve(x, y, groups, widths, n_subsets, seed, lambdas) -> list[dict]`. Gives grouped-CV ridge accuracy for random feature subsets and for train-fitted PCA at each width.
+
+**Tests:**
+- PR of `x = diag-scaled Gaussian` with equal variances in 10 dimensions is ≈ 10 (within 0.5, m = 5,000).
+- PR with one dominant direction is ≈ 1.
+- A constant matrix gives `None`.
+- Effective rank equals PR when the eigenvalues are equal.
+- PCA inside `matched_width_curve` is fitted on fitting rows only. Changing a held-out row leaves the fitted components unchanged.
+
+**Run:** widths {64, 128, 256, 512, 1024, 2048} capped at min(m−1, d); 10 random subsets; λ grid = `side_studies/dvsgesture_wsp/harness.py` `LAMBDAS`. Both raw and standardized features, labelled.
+
+**Output:** `paper/pilot/representation.csv` and `paper/pilot/representation.md`. The markdown gives PR, effective rank and scatter ratio for A0, A1 and A2, plus the matched-width table. Every number is labelled `derived, post hoc, search-train CV`.
+
+**Done when:** the tests pass and both outputs exist with all three representations, or with A2 explicitly marked not reproduced.
+**Commit:** `Add post-hoc representation analysis of pilot features`
+
+### Task A3: Paper figures
+
+**Files:** create `scripts/pilot_figures.py`. Add `paper = ["matplotlib>=3.8"]` to `pyproject.toml` optional dependencies.
+
+Four figures, saved as PDF and PNG in `paper/pilot/figures/`, all made from A1/A2 CSVs only:
+1. `trajectory.pdf`: selection accuracy against evaluation index for A1 and A2. Kept A2 steps are labelled with their change (for example "input ×1.5", "τ_m 7.5 → 6 ms"). Rejected steps are hollow markers.
+2. `confirmation.pdf`: confirmation accuracy per arm with Wilson bars, plus per-subject dots joined across arms.
+3. `width_curve.pdf`: accuracy against matched width for A0, A1 and A2 (random subsets as mean ± sd; PCA as a line).
+4. `spectrum.pdf`: normalized eigenvalue spectra for A0, A1 and A2.
+
+Use one colour per arm across all figures. Axis labels carry units. The figures are single-column width (3.5 in).
+
+**Done when:** the script runs end to end from the CSVs, and every figure opens and is non-empty (assert file size > 5 kB in a smoke test `tests/test_pilot_figures.py`, skipped if matplotlib is missing).
+**Commit:** `Add pilot figures for the conference paper`
+
+### Task A4: Fact sheet for the manuscript
+
+**Files:** create `paper/pilot/FACTS.md`. Writing the manuscript is the owner's job and outside this plan.
+
+**Contents:**
+1. The research question and claim scope, copied from "At a glance".
+2. A claim table. Each row has the claim sentence, the number(s), the label, and the source file and field. It covers at least: the A2 vs A1 result, the A2 changes, A0 vs A1, the re-split (exploratory), the representation results and costs.
+3. A limitations list copied from FINAL-SUMMARY, plus:
+   - the post-hoc status of A2;
+   - that the LLM changed non-weight parameters;
+   - one seed per arm;
+   - 4 confirmation subjects;
+   - a closed LLM whose version may drift.
+4. "Next study" paragraph: a five-sentence summary of Phase B.
+5. Related work to cite, each as a verified link with an evidence label:
+   - the [Weight-Space Programming blog](https://rikiyat.github.io/blog/weight-space-programming/) `[blog, not peer-reviewed]`;
+   - Maass et al. 2002;
+   - Zhou et al. 2020 (CMA-ES LSM search, Neurocomputing);
+   - Schuman et al. 2020 (EONS, NICE);
+   - OpenArchEvo 2026 `[preprint]`;
+   - LsmGrid (GECCO 2026).
+
+   Add OPRO, FunSearch and EvoPrompting **only** after verifying their published versions. If a version can't be verified, list the paper as "unverified, check before citing". Add each verified source to `../research_notes/` with its link.
+
+**Done when:** every number in FACTS.md resolves to a file and field that exists, as checked by a test, `tests/test_facts_sources.py`, that parses the source column and confirms each path exists.
+**Commit:** `Add pilot fact sheet for the manuscript`
+
+---
+
+## Phase B — confirmatory follow-up (500 neurons, recurrent edits only)
+
+### Task B1: Source manifest for the reconstructed reservoir
+
+**Files:** create `protocol/source-manifest.md` and `protocol/reservoir.json`.
+
+Read Maass, Natschläger and Markram 2002, Appendix B ([author PDF](https://www.lsm.tugraz.at/papers/lsm-nc-130.pdf)). For each item, record the source value and page, the value used here, and the reason for any difference. The items are:
+- column geometry and λ;
+- connection probabilities C per class pair;
+- weight scales per class pair and their distribution;
+- E/I fraction;
+- τ_m, τ_s, threshold, reset, refractory period and delays;
+- input connectivity;
+- readout.
+
+Map the values onto technical design Eqs. 3–6, with class-specific `C_xy` and weight scale `A_xy` replacing the single `p_rec`, `g_E` and `rho`.
+
+**Fixed adaptations (UNVERIFIED, frozen here):**
+- N = 500 on a 10 × 10 × 5 integer grid, with 400 E and 100 I neurons assigned by a fixed position seed.
+- One τ_s for all synapses.
+- One delay, d = 2 ms.
+- Refractory period 2 ms.
+- dt = 1 ms, threshold 1, rest 0, reset 0.
+- Static synapses: no short-term plasticity.
+- Weights per edge: |w| ~ A_xy · Uniform(0, 2).
+- Input adapter: each neuron connects to each of the 2,048 channels with probability p_in = 0.05, with weight g_in · Uniform(0, 2) · `input_scaling(rates, alpha=0.5)` from `../src/lsm_search/graph.py`.
+
+**Class-pair notation:** `XY` means presynaptic class X → postsynaptic class Y. `EI` is excitatory onto inhibitory. The same notation is used in B2, B6 and B11.
+
+**Weight scale:** A_xy = a0 · r_xy.
+- The ratios r_xy = |A_source,xy| / |A_source,EE| come from the PDF.
+- a0 = 1 / K_EE, where K_EE is the expected E→E in-degree of the generated graph. This is a derived starting scale (all E inputs arriving together ≈ threshold), UNVERIFIED. T rescales it anyway.
+
+**Fallbacks:**
+- If a source value cannot be found, mark it `Unknown` and use the following, all UNVERIFIED:
+  - τ_m = 0.02 s and τ_s = 0.005 s (the pilot's `candidate_000` values);
+  - C = (EE .3, EI .2, IE .4, II .1) and λ = 2 grid units. These are recalled Maass 2002 values; replace them with the PDF values and page when found.
+  - r_xy = 1 for all class pairs.
+
+**g_in calibration (training data only, charged to cost):** bisect g_in so that the median excitatory firing rate over 20 fixed training recordings lies in [5, 50] Hz (UNVERIFIED target). Record the result in `reservoir.json`.
+
+**Done when:** every item in the manifest has a source value and page or `Unknown`, a used value, and a label. `reservoir.json` loads into `ReservoirSpec` (B2).
+**Commit:** `Add reservoir source manifest`
+
+### Task B2: Simulator port and reservoir generator
+
+**Files:**
+- Copy, with provenance headers: `../src/lsm_search/lif.py` → `src/lsm_conference/lif.py`, and `../src/lsm_search/backends/brainpy.py` → `src/lsm_conference/simulator.py`.
+- Add the `Graph` and `ModelConfig` dataclasses from `../src/lsm_search/records.py` to `src/lsm_conference/records.py`.
+- Create `src/lsm_conference/reservoir.py`.
+- Tests: copy the matching parent tests, plus `tests/test_reservoir.py`.
+- Add `sim = [...]` and `search = ["cma==4.5.0"]` to `pyproject.toml`. Pin the brainpy, jax and numpy versions recorded in `../results/dvsgesture-wsp-5aa1339ab1d27e9e/environment.json`.
+
+**Interfaces:**
+- `ReservoirSpec` (frozen dataclass): `n, grid, n_exc, lam, C (dict[str,float]), A (dict[str,float]), p_in, g_in, alpha, tau_m_s, tau_s_s, threshold, delay_s, refractory_s, step_s`. Built by `ReservoirSpec.from_json(path)`.
+- `make_reservoir(spec, rates: np.ndarray (J,), seed: int) -> Graph`. The connection probability is P_ij = C_xy · exp(−(D_ij/λ)²) with no self-edges. The sign comes from the presynaptic class.
+- `edge_table(graph) -> np.ndarray (E, 2)` gives (post, pre) pairs in row-major order of nonzero `w_rec`. The edge ID is the row index, which is stable for a given graph.
+
+**Tests:**
+- Same seed → identical SHA-256 of `w_rec`; a different seed → a different one.
+- Every column from an I neuron is ≤ 0 and every column from an E neuron is ≥ 0. The diagonal is 0.
+- The realized connection probability per class pair is within 3 standard errors of the analytic mean over the grid.
+- **Simulator reference tests**, single neuron:
+  - an E input spike raises v and an I spike lowers it;
+  - the subthreshold v after k steps matches Eq. 6 to 1e-10;
+  - when τ_s = τ_m, the result matches the limit form;
+  - a recurrent spike emitted at step t arrives at step t + 2;
+  - v is clamped to reset for 2 steps after a spike;
+  - two runs give bit-identical replay.
+
+**Done when:** all tests pass on CPU. One GPU smoke job simulating 8 training recordings at N = 500 completes, and its features equal the CPU result within 1e-5. Log the job.
+**Commit:** `Port LIF simulator and add reconstructed reservoir generator`
+
+### Task B3: Development splits, sealed test and exposure audit
+
+**Files:** create `src/lsm_conference/splits.py`, `tests/test_splits.py`, `protocol/exposure-audit.md`, `protocol/splits.json`.
+
+**Rules:**
+- Development is the whole training release: 1,077 recordings, 23 subjects (measured in `../COLLABORATION.md`). `group_folds(samples, n_folds=5, seed=20261124)` defines the 5 subject-grouped folds. Every fold must contain all 11 classes; assert this.
+- The test release stays sealed. `load_test_release()` raises `RuntimeError("test release sealed")` unless the Git tag `freeze-v1` exists at HEAD **and** `protocol/frozen.json` exists and contains `"test_unlocked": true`.
+- Exposure audit:
+  - Search `../results/**/manifest.json` and summary files for `official_test_accessed`, and `../COLLABORATION.md` for `ibmGestureTest`.
+  - Record every hit. The expectation is that none show access, and that the test archive has not been downloaded yet.
+  - Record that all 23 training subjects were exposed in the pilot. That is fine for development.
+
+**Tests:**
+- `test_test_release_sealed`: the loader raises without the tag.
+- Folds are disjoint by subject and cover all rows.
+- Each fold has all 11 classes.
+- The `splits.json` hash is stable.
+
+**Done when:** the tests pass, the audit file lists the evidence, and `splits.json` is committed (it holds IDs and hashes only, no recording data).
+**Commit:** `Add development folds, sealed test loader and exposure audit`
+
+### Task B4: Shared candidate evaluator
+
+**Files:** create `src/lsm_conference/encode.py` (port `encode` from `../scripts/run_gesture_accuracy.py` with a provenance header), `src/lsm_conference/evaluate.py`, `tests/test_evaluate.py`.
+
+**Fixed observation (pilot settings, UNVERIFIED, frozen):**
+- downsample factor 4 → 2,048 ON/OFF channels;
+- 4 views × 2,000 ms clips per recording;
+- input quantum 1 ms;
+- readout filter τ_r = 0.02 s with 4 windows (`lsm_conference.features`);
+- ridge λ grid = pilot `LAMBDAS`;
+- recording prediction = argmax of the summed ridge scores over the 4 views.
+
+**Interface:**
+- `evaluate(graph, config, data, folds, lambdas) -> Evaluation`.
+- `Evaluation` (dataclass) holds: `cv_accuracy`, `per_class_recall (11,)`, `predictions (n_rec,)`, `rate_e_hz`, `rate_i_hz`, `silent_fraction`, `scatter_ratio`, `weight_sha256`, `wall_s`, `status`.
+- Per fold: fit the scaler and ridge on the fitting subjects, choosing λ by inner 4-fold subject-grouped CV within the fitting subjects; then score the held-out fold. `cv_accuracy` is the mean over the 5 folds.
+- Cache features under `$RUN_ROOT/cache/<weight_sha256>.npy`.
+
+**Tests:**
+- `test_heldout_rows_do_not_change_fit`.
+- `test_silent_reservoir_scores_chance`: all-zero features give a finite accuracy ≤ 0.2 and `status="silent"`.
+- On a synthetic two-class linearly separable feature set, the result is ≥ 0.95.
+- Identical graphs give an identical `Evaluation`.
+
+**Done when:** the tests pass, and one GPU evaluation of a seed-1 O reservoir completes and is logged with `wall_s`.
+**Commit:** `Add shared reservoir evaluator`
+
+### Task B5: Baselines O, T and input-only
+
+**Files:** create `src/lsm_conference/baselines.py`, `scripts/run_baselines.py`, `tests/test_baselines.py`.
+
+- **O:** for seeds s = 1…5, `make_reservoir(spec, rates, seed=s)`, then one evaluation.
+- **T:** a 5 × 5 grid of input-gain multipliers {0.5, 0.75, 1, 1.5, 2} × recurrent-gain multipliers {0.5, 0.75, 1, 1.5, 2} (UNVERIFIED). Each point applies global multipliers to `w_in` and `w_rec`. Select by highest `cv_accuracy`; break ties by the point closest to (1, 1). T(s) becomes the start for C, R, H and L. Its `w_in` is frozen from here on.
+- **Input-only:** binned input counts on the same views and folds. Choose the transform {count, log1p} × windows {1, 4, 8, 16} by dev CV, as the pilot's A0 did. Also run a width-matched version: train-fitted PCA to 500 dimensions.
+
+**Tests:**
+- The grid has 25 distinct points.
+- The selection is deterministic under ties.
+- T's `w_rec` equals O's `w_rec` × a scalar.
+
+**Done when:** `$RUN_ROOT/<seed>/{O,T}/ledger.jsonl` exist for all 5 seeds, the input-only ledger exists, and `paper/followup/baselines.csv` summarizes them with labels.
+**Commit:** `Run original, tuned and input-only baselines`
+
+### Task B6: Patch rules and arms C, R, H
+
+**Files:** create `src/lsm_conference/patch.py`, `src/lsm_conference/search.py`, `tests/test_patch.py`, `tests/test_search.py`.
+
+**Patch format (JSON):**
+```json
+{"ops": [{"select": {"edge_ids": [3, 17]}, "mult": 1.2},
+         {"select": {"class_pair": "IE"}, "mult": 0.9},
+         {"select": {"post_neurons": [5, 9]}, "mult": 1.1},
+         {"select": {"pre_neurons": [40]}, "mult": 0.8}],
+ "rationale": "one paragraph"}
+```
+- Ops apply in order and multiply |w| of the selected existing edges.
+- The cumulative multiplier per edge, relative to T, is clipped to **[0.5, 2.0]** (UNVERIFIED, frozen). The ledger records clipping.
+- At most 64 ops per patch.
+
+**Interfaces:**
+- `validate_patch(patch: dict, n_edges: int, n: int) -> None` raises `PatchError` on: unknown keys, missing edges, `mult` that is non-finite or ≤ 0, or too many ops.
+- `apply_patch(t_w_rec, cumulative (E,), patch, edges) -> tuple[w_rec, cumulative]`.
+- `random_patch(rng, n_edges, n) -> dict`. Choose the selector type uniformly from {class_pair, post_neurons (random 5 %), pre_neurons (random 5 %), edge_ids (random 1 %)}, then draw `mult` log-uniform in [0.5, 2] (UNVERIFIED).
+- `run_class_cma(t_graph, budget, seed)`: CMA-ES over 4 log2-multipliers in [−1, 1], σ0 = 0.3, population size = pycma default, stopping at `budget` evaluations. Every evaluation counts.
+- `run_random(t_graph, budget, seed)`: independent random patches of T; keep the best.
+- `run_hill(t_graph, budget, seed)`: random patch composed on the incumbent; keep it if `cv_accuracy` is strictly greater.
+
+**Tests:**
+- `test_patch_preserves_everything_else`: after any valid patch, `w_in`, the zero pattern of `w_rec`, the sign of every edge, and all `ModelConfig` fields are hash-identical.
+- `test_failed_proposal_consumes_budget`: an invalid patch is logged with `status="invalid"`, and the remaining budget drops by 1.
+- Cumulative clipping holds at [0.5, 2].
+- A class_pair op changes only that class's edges.
+- Every arm's ledger has exactly `budget` rows.
+- Ties go to the earlier evaluation.
+
+**Done when:** the tests pass, and a CPU dry run at N = 50 with budget 5 completes for all three arms.
+**Commit:** `Add recurrent patch rules and class-gain, random and hill-climb arms`
+
+### Task B7: LLM arm
+
+**Files:** create `src/lsm_conference/inspect.py`, `scripts/run_llm_arm.sh`, `protocol/llm-prompt.md`, `tests/test_inspect.py`.
+
+**Setup:**
+- **Runner:** modelled on the `a2step` branch of `../side_studies/dvsgesture_wsp/run_codex.sh`. Each evaluation is one fresh `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s workspace-write --json` turn.
+- **Working directory:** `$RUN_ROOT/<seed>/L/work/`. It contains only the prompt, the ledger so far, the inspection outputs, and the patch to be written. No dataset path is passed. The turn writes `patch_NNN.json`. The evaluator runs it as a separate Slurm job and appends the ledger line.
+- **Interruptions:** if a usage limit interrupts a turn, resume it with `codex exec resume`. A turn that produces no valid patch counts as one consumed evaluation with `status="invalid"`.
+- **Inspection tools:** the agent calls `python -m lsm_conference.inspect <graph.npz> {summary|neurons|edges --ids a:b}`. This is read-only.
+  - `summary` gives counts and weight statistics per class pair, and in/out strength histograms.
+  - `neurons` gives per-neuron in/out strength, class and last measured rate.
+  - `edges` returns at most 1,000 rows.
+- **Feedback per evaluation:** the same `Evaluation` fields that C, R and H log. Test data never enters this loop.
+- **Prompt:** `protocol/llm-prompt.md` states:
+  - the task;
+  - the patch format and bounds;
+  - that the budget is B and how much remains;
+  - that only recurrent magnitudes may change;
+  - keep-if-better from T.
+
+  It makes no claims about which edits work.
+- **Logging:** every prompt, response, patch, token count and wall time goes to the ledger.
+
+**Tests:** `inspect` output for a fixed tiny graph matches a stored expectation; the `edges` row cap is enforced; `inspect` never opens a dataset path. Monkeypatch `open` to fail on `$DVS_ROOT`.
+
+**Done when:** the tests pass, and a two-evaluation dry run on seed 1 completes end to end with a real Codex call. That dry run is charged to the B8 pilot, not to the L budget.
+**Commit:** `Add LLM edit arm runner and read-only weight inspection`
+
+### Task B8: Cost pilot and freeze
+
+**Files:** create `protocol/frozen.json` and `protocol/FREEZE.md`.
+
+1. Measure the mean `wall_s` × GPUs per evaluation (t_eval) from the B4–B7 runs.
+2. Compute the projected GPU-hours: `P(B, S) = S · (1 + 25 + 4B) · t_eval + S · 6 · t_eval + 30`. The second term is an upper bound for the B10 final refits and test simulation (6 arms per seed). The 30 h are reserved for B12.
+3. Choose the largest B in {50, 40, 30, 20, 12} with `P(B, 5) ≤ 300`. If none fits, use S = 3 with the largest fitting B. If still none fits, apply the stop rule.
+4. Write `frozen.json`. It holds: B, S, the seeds, every UNVERIFIED value in this plan, `reservoir.json`, the splits hash, the λ grid, the patch bounds, the LLM model ID and settings, the prompt hash, the analysis rule from B11, and `"test_unlocked": false`.
+5. Commit and create the annotated tag `freeze-v1`. From here on no setting changes. Any deviation is logged in `FREEZE.md` with its date and reason, and reported in B11.
+
+**Done when:** the tag exists and `frozen.json` validates against the fields above (`tests/test_frozen.py`).
+**Commit:** `Freeze follow-up protocol`
+
+### Task B9: Search runs
+
+For s in seeds: run C, R, H and L from T(s) with budget B, as Slurm jobs. Arms may run concurrently, and the GPU-hour running total is checked after each job. If the total reaches 290 h, stop launching and finish analysis on the completed seeds. Every arm then has the same number of completed seeds, and the cut is reported.
+
+Each arm's selected matrix is its incumbent with the highest `cv_accuracy`, ties to the earlier evaluation. Record its hash in `$RUN_ROOT/<seed>/<arm>/selected.json`.
+
+**Done when:** every (seed, arm) has `budget` ledger rows and `selected.json`, and `paper/followup/search-summary.csv` lists dev CV accuracy, the number of edits and the changed-edge fraction per selected matrix.
+**Commit:** `Record follow-up search results`
+
+### Task B10: Single test unlock
+
+1. Download the official test archive through the same Tonic/Zenodo route used for the training release (`../COLLABORATION.md`, 2026-11-04 entry). Record its SHA-256.
+2. Set `"test_unlocked": true` in a commit after `freeze-v1`.
+3. For each seed and each arm O, T, C, R, H and L: refit the scaler and ridge on all 23 development subjects (λ by subject-grouped 5-fold CV), then predict every test recording once.
+4. Save `paper/followup/test_predictions.csv` with columns: recording, subject, label, seed, arm and prediction.
+5. Verify the test recording and subject counts against the Tonic documentation (expected 264 recordings, users 24–29; record the measured values).
+
+**Done when:** the predictions file has `n_test × S × 6` rows and no test file was read before this commit (the audit log shows no earlier access).
+**Commit:** `Score official test release once`
+
+### Task B11: Analysis and report
+
+**Files:** create `src/lsm_conference/analysis.py`, `tests/test_analysis.py`, `scripts/analyze_followup.py`, `paper/followup/REPORT.md`.
+
+**Interfaces:**
+- `paired_difference(preds, arm_a, arm_b) -> float` gives the mean over seeds of recording-level accuracy(a) − accuracy(b).
+- `hierarchical_bootstrap(preds, arm_a, arm_b, n=10000, seed=20261124) -> (lo, hi)`. Each replicate resamples test subjects with replacement, then seeds with replacement, then takes the percentile 95 % interval.
+- `holm(pvals: dict) -> dict`.
+
+**Rules:**
+- **Primary:** L − T.
+  - **Success:** the estimate is ≥ 0.03 and lo > 0.
+  - **Inconclusive:** the estimate is ≥ 0.03 and lo ≤ 0.
+  - **Negative:** the estimate is < 0.03.
+- **Secondary:** L − C, L − H and L − R. Use bootstrap one-sided p = the fraction of replicates ≤ 0, with Holm correction over these three.
+- **Descriptive:** T − O, every arm against input-only, per-subject and per-seed differences, the dev-to-test gap, and supplementary per-seed exact McNemar tests.
+
+**Tests:**
+- Known two-arm predictions give the hand-computed difference.
+- The bootstrap is deterministic under its seed.
+- Holm on {0.01, 0.04, 0.03} gives {0.03, 0.06, 0.06}.
+
+**Report contents:**
+- The main table: arms × (dev CV, test accuracy, difference from T, 95 % interval).
+- What L changed: class-pair multiplier summaries and the rationale excerpts.
+- Costs: GPU-hours, tokens and failures per arm.
+- Every deviation, with each number labelled.
+
+**Done when:** the tests pass and REPORT.md states the verdict using exactly one of: success, inconclusive or negative.
+**Commit:** `Analyze follow-up and report verdict`
+
+### Task B12: Representation and dynamics (descriptive)
+
+**Files:** create `src/lsm_conference/dynamics.py`, `tests/test_dynamics.py`, `scripts/run_diagnostics.py`. Reuse `geometry.py` from A2.
+
+Run on the development data for O, T and the selected L and C matrices of every seed. None of these results feed back into selection.
+- **E3:** PR, effective rank, scatter ratio, and the matched-width curves (A2 settings) for input-only, O, T, L and C. Add a time-resolved readout with 16 windows against the pooled 4-window readout.
+- **E4:**
+  - **Rates:** E/I firing rates, silent fraction, and Pearson neuron correlation in 10 ms bins.
+  - **Reliability under jitter:** Gaussian input-time jitter, σ = 1 ms (UNVERIFIED), 2 repeats on 50 development recordings. Report R = Cov_j / mean Var_j, with constant features counted separately.
+  - **Paired-history memory:** two different 500 ms prefixes followed by the same 1,000 ms suffix. Plot the RMS state distance against time, for each arm and for a recurrence-disabled control (`w_rec = 0`).
+
+**Tests:**
+- R = 1 for identical repeats with non-constant features.
+- For one neuron with `w_rec = 0` and subthreshold input, the voltage difference between the two histories after the common suffix matches the homogeneous solution of Eq. 6 (from the voltage and current differences at suffix onset) to 1e-8.
+
+**Done when:** `paper/followup/diagnostics.md` and its figures exist with labelled numbers.
+**Commit:** `Add follow-up representation and dynamics diagnostics`
+
+---
+
+## Follow-ups (not started by the agent; each needs an owner go-ahead)
+
+- [ ] **F1 Building from scratch.** The LLM writes a deterministic `build()` that returns `w_in`, `w_rec` and intrinsic parameters for N = 500, with no starting reservoir. It then refines its own build with keep-if-better on development feedback, as the pilot's A2 did. Compare it with random search over the same build space at the same budget, and report O, T and the best edited reservoir as reference points. Topology, input map and intrinsic parameters all change, so the result cannot be credited to recurrent weights. Analyse it separately from B11.
+- [ ] **F2 Sizes.** Repeat Phase B at 4,000 and 10,000 neurons, preserving the expected recurrent in-degree per class pair and the weight law.
+- [ ] **F3 Families and tasks.** Kaiser, Wijesinghe and Deckers ELSM reservoirs; N-MNIST and SHD. Keep the input adapter fixed within each paired comparison.
+- [ ] **F4 Transfer.** Put recurrent weights edited on a source task into a target reservoir, and refit the target readout.
+
+## Review history
+
+- **24 Nov 2026, first draft.** Claude review. Findings covered attribution, the weight-inspection interface, test exposure, power, repeated validation, source fidelity, and feature and dynamics controls.
+- **24 Nov 2026, assessment for NICE 2027.** Owner decisions recorded above. The plan was restructured into Phase A (pilot paper by 1 Dec) and Phase B (confirmatory follow-up) for autonomous execution. Changes:
+  - a tuned original T is now the primary comparator, with the scalar-gain control folded into T;
+  - same-budget class-gain CMA-ES was added;
+  - one patch space is shared by C, R, H and L;
+  - the official test is used once after `freeze-v1`;
+  - building from scratch was moved to F1.
