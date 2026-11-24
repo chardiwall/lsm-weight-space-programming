@@ -18,9 +18,10 @@ import numpy as np
 from lsm_conference.baselines import calibrate_g_in, input_features, pick_t, scaled, t_grid
 from lsm_conference.devdata import build_dev, load_dev, save_dev
 from lsm_conference.evaluate import evaluate, fit_readout, readout_cv
+from lsm_conference.inspect import save_inspection_graph
 from lsm_conference.patch import patched_graph
-from lsm_conference.reservoir import ReservoirSpec, edge_table, make_reservoir
-from lsm_conference.search import Ledger, run_class_cma, run_hill, run_random
+from lsm_conference.reservoir import ReservoirSpec, edge_table, make_reservoir, positions_and_types
+from lsm_conference.search import Ledger, run_class_cma, run_hill, run_patch_arm, run_random
 from lsm_conference.simulator import run_clips
 from lsm_conference.splits import SEED, dev_folds, development_records, splits_document
 
@@ -66,7 +67,8 @@ def calibrated_spec(spec, data, rates, seed, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', required=True, choices=['O', 'T', 'C', 'R', 'H', 'input'])
+    ap.add_argument('--arm', required=True, choices=['O', 'T', 'C', 'R', 'H', 'L', 'input'])
+    ap.add_argument('--llm-timeout-s', type=float, default=4 * 3600)
     ap.add_argument('--seed', type=int, required=True)
     ap.add_argument('--budget', type=int, default=50)
     ap.add_argument('--run-root', required=True)
@@ -104,6 +106,13 @@ def main(argv=None):
         return
     t = json.loads((out / 'T/selected.json').read_text()); tg = scaled(o, t['w_in'], t['w_rec']); edges = edge_table(tg)
     patched = lambda cum: score(patched_graph(tg, edges, cum))
+    if a.arm == 'L':
+        pos = positions_and_types(spec)[0]
+        propose = llm_proposer(arm_dir, led, tg, edges, pos, a.budget, t['cv_accuracy'], a.llm_timeout_s)
+        best = run_patch_arm(propose, True, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy'])
+        np.save(arm_dir / 'selected_cum.npy', best.pop('cum'))
+        write(arm_dir / 'selected.json', best | {'budget': a.budget, 'start': 'T', 'start_cv_accuracy': t['cv_accuracy']})
+        return
     rng = np.random.default_rng([a.seed, ARM_SEED[a.arm]])
     run = {'C': lambda: run_class_cma(a.seed, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy']),
            'R': lambda: run_random(rng, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy']),
@@ -111,6 +120,30 @@ def main(argv=None):
     best = run()
     np.save(arm_dir / 'selected_cum.npy', best.pop('cum'))
     write(arm_dir / 'selected.json', best | {'budget': a.budget, 'start': 'T', 'start_cv_accuracy': t['cv_accuracy']})
+
+
+def llm_proposer(arm_dir, ledger, tg, edges, positions, budget, start_cv, timeout_s):
+    """Publish turn inputs under work/turn-NNN/ and wait for patch.json (or nopatch) from scripts/run_llm_arm.sh."""
+    prompt = Path('protocol/llm-prompt.md').read_text()
+
+    def propose(i, cum, history):
+        d = arm_dir / 'work' / f'turn-{i:03d}'; d.mkdir(parents=True, exist_ok=True)
+        accs = [acc for _, acc in history if acc is not None]
+        inc = max([start_cv] + accs)
+        save_inspection_graph(d / 'graph.npz', tg, edges, cum, positions)
+        (d / 'ledger.jsonl').write_text(ledger.path.read_text() if ledger.path.exists() else '')
+        (d / 'PROMPT.md').write_text(prompt.format(index=i + 1, budget=budget, remaining=budget - i,
+                                                   incumbent_cv=inc, start_cv=start_cv))
+        (d / 'request').write_text(str(time.time()))
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            if (d / 'patch.json').exists():
+                return json.loads((d / 'patch.json').read_text())
+            if (d / 'nopatch').exists():
+                raise RuntimeError('LLM turn wrote no patch.json')
+            time.sleep(10)
+        raise TimeoutError('no LLM response before the turn deadline')
+    return propose
 
 
 def run_input(data, folds, arm_dir):

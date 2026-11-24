@@ -1,0 +1,41 @@
+#!/bin/bash
+# LLM arm L, local side (B7). Modelled on the a2step branch of ../side_studies/dvsgesture_wsp/run_codex.sh.
+# For each evaluation: wait for the cluster job (run_arm.py --arm L) to publish turn-NNN, copy its inputs to a local
+# work dir, run ONE fresh Codex turn there, upload patch.json (or a nopatch marker). The cluster job evaluates it.
+# Usage: scripts/run_llm_arm.sh <seed> <budget> [run-subdir, default runs]
+set -uo pipefail
+SEED=${1:?seed}; BUDGET=${2:?budget}; SUB=${3:-runs}
+MODEL=gpt-6-astra                    # full id; bare "astra" misresolves (openai/codex#46410, per pilot)
+EFFORT=high                          # owner decision 24 Nov 2026
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+REMOTE=/home/chardiwall/programs/lsm-search/results/conference/$SUB/$SEED/L/work
+LOCAL=${LLM_LOCAL:-$REPO/../results/conference/$SUB/$SEED/L/work}
+export PYTHONPATH=$REPO/src
+mkdir -p "$LOCAL"
+for ((i = 0; i < BUDGET; i++)); do
+  K=$(printf %03d "$i"); D=$LOCAL/turn-$K
+  [ -f "$D/uploaded" ] && continue
+  until ssh nvidia-dgx test -f "$REMOTE/turn-$K/request"; do sleep 30; done
+  mkdir -p "$D"; scp -q nvidia-dgx:"$REMOTE/turn-$K/{PROMPT.md,ledger.jsonl,graph.npz}" "$D/"
+  (cd "$D" && python3 -m lsm_conference.inspect graph.npz summary > inspect-summary.txt)
+  rm -f "$D/patch.json"
+  echo "{\"seed\": $SEED, \"turn\": \"$K\", \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
+  CMD=(codex exec -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
+       -C "$D" --json -o "$D/last-message.md" "Read PROMPT.md in this directory and follow it.")
+  (cd "$D" && "${CMD[@]}" < /dev/null > "$D/events.jsonl" 2> "$D/stderr.txt")
+  for attempt in 1 2 3 4 5 6; do   # usage limit: resume the same thread after a wait (pilot practice)
+    grep -qi -E "usage limit|rate limit" "$D/events.jsonl" "$D/stderr.txt" || break
+    sleep 1800
+    THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
+    [ -n "$THREAD" ] || break
+    (cd "$D" && codex exec resume "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" --skip-git-repo-check \
+       --json -o "$D/last-message.md" "Continue: write patch.json as PROMPT.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
+  done
+  if [ -f "$D/patch.json" ]; then
+    scp -q "$D/patch.json" nvidia-dgx:"$REMOTE/turn-$K/patch.json.tmp" && ssh nvidia-dgx mv "$REMOTE/turn-$K/patch.json.tmp" "$REMOTE/turn-$K/patch.json"
+  else
+    ssh nvidia-dgx touch "$REMOTE/turn-$K/nopatch"
+  fi
+  scp -q "$D/events.jsonl" "$D/last-message.md" "$D/launch.json" nvidia-dgx:"$REMOTE/turn-$K/" 2>/dev/null
+  touch "$D/uploaded"; echo "seed $SEED turn $K done $(date -u +%FT%TZ) patch=$([ -f "$D/patch.json" ] && echo yes || echo no)"
+done

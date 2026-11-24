@@ -39,5 +39,19 @@ def test_dry_run_all_arms(tmp_path):
         assert len(rows) == 5 and all(r['status'] in ('ok', 'silent') for r in rows)
         sel = json.loads((runs / arm / 'selected.json').read_text())
         assert sel['cv_accuracy'] >= json.loads((runs / 'T/selected.json').read_text())['cv_accuracy']
+    import threading, time
+    def fake_llm():   # stands in for scripts/run_llm_arm.sh: one valid patch, then no patch
+        for i, write in enumerate((lambda d: (d / 'patch.json').write_text(
+                '{"ops": [{"select": {"class_pair": "EE"}, "mult": 1.3}], "rationale": "t"}'),
+                lambda d: (d / 'nopatch').write_text(''))):
+            d = runs / 'L/work' / f'turn-{i:03d}'
+            while not (d / 'request').exists():
+                time.sleep(.05)
+            write(d)
+    th = threading.Thread(target=fake_llm); th.start()
+    main(['--arm', 'L'] + common[:2] + ['--budget', '2'] + common[4:]); th.join()
+    rows = [json.loads(l) for l in open(runs / 'L/ledger.jsonl')]
+    assert [r['status'] for r in rows] == ['ok', 'invalid']
+    assert 'evaluation 2 of 2' in (runs / 'L/work/turn-001/PROMPT.md').read_text()
     main(['--arm', 'input'] + common)
     assert json.loads((runs / 'input/selected.json').read_text())['cv_accuracy'] > 1 / 11
