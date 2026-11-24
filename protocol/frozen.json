@@ -1,0 +1,142 @@
+{
+ "frozen_utc": "2026-11-24T05:08Z",
+ "budget": 50,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "t_gpu_hours_per_evaluation": 0.02160703703545185,
+ "t_source": {
+  "ledgers": [
+   "runs/1/O/ledger.jsonl (Slurm 4794)",
+   "runs/1/T/ledger.jsonl (Slurm 4795)"
+  ],
+  "evaluations": 26
+ },
+ "projected_gpu_hours": 55.06416296112415,
+ "gpu_hour_cap": 300,
+ "stop_launching_at": 290,
+ "reservoir_sha256": "54a902b33676d19408aab99588168906e8061b0a39a10c5f0dbfb0b452b72613",
+ "splits_sha256": "0f10fe954ed88fd4b87490fb14203354d53f0a4a250fb3bf93c7d80b633ff81b",
+ "prompt_sha256": "e649f549cc78632d5e36e89731967e6d13f9f68e27cc299ec13a1e932f0e3a8c",
+ "llm": {
+  "cli": "codex",
+  "model": "gpt-6-astra",
+  "model_reasoning_effort": "high",
+  "isolation": "codex exec --ignore-user-config --ignore-rules, work dir outside project trees (scripts/run_llm_arm.sh)"
+ },
+ "unverified": {
+  "lambdas": [
+   1e-05,
+   0.0001,
+   0.001,
+   0.01,
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "t_grid": [
+   0.5,
+   0.75,
+   1,
+   1.5,
+   2
+  ],
+  "patch_clip": [
+   0.5,
+   2.0
+  ],
+  "max_ops": 64,
+  "random_patch": "1 op; selector uniform; 5 % neurons or 1 % edges; mult log-uniform in clip",
+  "cma": {
+   "dims": 4,
+   "bounds_log2": [
+    -1,
+    1
+   ],
+   "sigma0": 0.3,
+   "options": "pycma 4.5.0 defaults"
+  },
+  "g_in_rule": "median E rate in [5, 50] Hz on 20 fixed development recordings, per seed",
+  "observation": {
+   "factor": 4,
+   "channels": 2048,
+   "views": 4,
+   "view_ms": 2000,
+   "input_quantum_s": 0.001,
+   "tau_r_s": 0.02,
+   "windows": 4,
+   "readout": "view-summed ridge scores, inner 4-fold lambda"
+  },
+  "reservoir": {
+   "source": "Maass, Natschlaeger & Markram 2002, Neural Computation 14:2531-2560, author PDF https://www.lsm.tugraz.at/papers/lsm-nc-130.pdf, Appendix B (manuscript pp. 26-27); see protocol/source-manifest.md",
+   "status": "documented reconstruction, not a reproduction; every value not quoted from the source is UNVERIFIED",
+   "n": 500,
+   "grid": [
+    10,
+    10,
+    5
+   ],
+   "n_excitatory": 400,
+   "position_seed": 20261124,
+   "lambda": 2.0,
+   "C": {
+    "EE": 0.3,
+    "EI": 0.2,
+    "IE": 0.4,
+    "II": 0.1
+   },
+   "A_source_nA": {
+    "EE": 30.0,
+    "EI": 60.0,
+    "IE": -19.0,
+    "II": -19.0
+   },
+   "r": {
+    "EE": 1.0,
+    "EI": 2.0,
+    "IE": 0.6333333333333333,
+    "II": 0.6333333333333333
+   },
+   "weight_law": "|w| = a0 * r_xy * Uniform(0, 2); a0 = 1 / K_EE (expected E->E in-degree)",
+   "tau_m_s": 0.03,
+   "tau_s_s": 0.003,
+   "threshold": 1.0,
+   "rest": 0.0,
+   "reset": 0.0,
+   "refractory_s": 0.002,
+   "delay_s": 0.002,
+   "step_s": 0.001,
+   "input_quantum_s": 0.001,
+   "p_in": 0.05,
+   "alpha": 0.5,
+   "g_in": null,
+   "g_in_rule": "bisect on 20 fixed training recordings until the median E rate is in [5, 50] Hz (UNVERIFIED target); charged to cost",
+   "rate_target_hz": [
+    5.0,
+    50.0
+   ],
+   "calibration_recordings": 20
+  },
+  "b12_jitter_s": 0.001,
+  "a2_thresholds": {
+   "gain_points": 2,
+   "r2_high": 0.5,
+   "subject_rise_points": 1
+  }
+ },
+ "simulation": {
+  "precision": "float64",
+  "batch_size": 64,
+  "matmul_precision": "highest"
+ },
+ "analysis_rule": "Primary L - T, recording-level official-test accuracy averaged over seeds, hierarchical bootstrap (subjects then seeds, n = 10000, seed 20261124, percentile 95 %). Success: estimate >= +3 points and lower bound > 0; inconclusive: estimate >= +3 and bound <= 0; negative: estimate < +3. LLM-specific credit also needs L > C, H, R by one-sided bootstrap p with Holm over three.",
+ "test_unlocked": false,
+ "execution_note": "Runs may execute on spark-91d0 (GB10) or the owner workstation (RTX 4070); float64 results matched bit-for-bit on O seed 1."
+}
