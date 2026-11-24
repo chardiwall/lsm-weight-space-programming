@@ -102,10 +102,10 @@ def run(results, train_root, out):
         both = np.hstack([block(x['A0']), block(x[k])])
         p1 = cv(ridge_fp(LAMBDAS), both); log(probe='P1', features=f'A0+{k}', ridge=p1, input_only=base['A0']['ridge'])
         p2 = reconstruction_r2(x[k], scores, g, folds, LAMBDAS); log(probe='P2', features=k, r2_to_input_scores=p2)
-        pca = {w: cv(pca_fp(w, ridge_fp(LAMBDAS)), x[k]) for w in WIDTHS}; log(probe='P4-pca', features=k, **pca)
+        pca = {w: cv(pca_fp(w, ridge_fp(LAMBDAS)), x[k]) for w in WIDTHS}; log(probe='P4-pca', features=k, **{f'k{w}': a for w, a in pca.items()})
         rng = np.random.default_rng(SEED)
         subj = {s: round(100 * subject_curve(x[k], y, g, folds, s, rng), 2) for s in SUBJECTS}
-        log(probe='P4-subjects', features=k, **subj)
+        log(probe='P4-subjects', features=k, **{f'subjects{s}': a for s, a in subj.items()})
         summed = np.asarray(x[k]).reshape(len(y), 4, 4, -1).sum(2).reshape(len(y), -1)
         log(probe='P5', features=k, ridge_4_windows=base[k]['ridge'], ridge_1_window=cv(ridge_fp(LAMBDAS), summed))
         nl = lambda f: max(base[f]['knn'], base[f]['rbf']) - base[f]['ridge']
