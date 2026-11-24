@@ -1,6 +1,6 @@
 # A2 — compression or readout limit? (derived, post hoc, search-train CV)
 
-Source: `scripts/pilot_representation.py` at snapshot `594778c033acfd55`, Slurm 4781 (CPU, spark-91d0), raw rows in
+Source: `scripts/pilot_representation.py` at snapshot `33ea202048cdc2b2`, Slurm 4807 (CPU, spark-91d0; supersedes 4781, whose P1 block weighting was undone by the per-fold z-score), raw rows in
 `representation.csv` / `representation.json`. Data: the pilot's 682 search-train recordings (15 subjects), 5-fold
 subject-grouped CV (seed 20261124), feature hashes checked against the pilot records (A1:4 `6508eaa2…`, A2:7 `8b3c51a2…`).
 A0 = pilot input winner (log1p, 8 windows, full recording; the liquids see four 2 s crops, so the input block sees
@@ -10,7 +10,7 @@ more of each recording). Accuracies are % of 682 recordings. Thresholds (gain �
 | Probe | A0 (input) | A1:4 (random search) | A2:7 (LLM) | Reading |
 |---|---|---|---|---|
 | Ridge, linear | 56.3 | 59.5 | 65.3 | |
-| P1 input + liquid (blocks equal weight) | — | 60.0 (+3.7 vs input) | 67.6 (+11.3) | gain → (b) for both |
+| P1 input + liquid (blocks equal weight, applied after the fit-only z-score) | — | 63.2 (+6.9 vs input) | 68.2 (+11.9) | gain → (b) for both |
 | P2 R² liquid → input OOF class scores | — | 0.61 | 0.59 | high → (b) for both |
 | P3 kNN / RBF kernel ridge | 58.7 / 62.2 | 49.4 / 63.5 | 56.7 / 65.0 | nonlinear gain: input +5.9, A1 +4.0, A2 −0.3 → no (b) |
 | P4 PCA width 16 / 64 / 128 / 512 | — | 56.7 / 56.0 / 56.5 / 60.0 | 54.1 / 61.0 / 63.8 / 65.1 | no small-k peak |

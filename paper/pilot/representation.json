@@ -48,7 +48,7 @@
   {
    "probe": "P1",
    "features": "A0+A1",
-   "ridge": 59.97,
+   "ridge": 63.2,
    "input_only": 56.3
   },
   {
@@ -92,7 +92,7 @@
   {
    "probe": "P1",
    "features": "A0+A2",
-   "ridge": 67.6,
+   "ridge": 68.18,
    "input_only": 56.3
   },
   {
