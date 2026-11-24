@@ -9,6 +9,7 @@ g_in is calibrated once per seed on 20 fixed development recordings and stored i
 import argparse
 import fcntl
 import json
+import os
 import time
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -137,9 +138,10 @@ def llm_proposer(arm_dir, ledger, tg, edges, positions, budget, start_cv, timeou
         (d / 'request').write_text(str(time.time()))
         deadline = time.time() + timeout_s
         while time.time() < deadline:
-            if (d / 'patch.json').exists():
+            names = os.listdir(d)  # readdir revalidates; stat() can serve a stale negative NFS lookup for minutes
+            if 'patch.json' in names:
                 return json.loads((d / 'patch.json').read_text())
-            if (d / 'nopatch').exists():
+            if 'nopatch' in names:
                 raise RuntimeError('LLM turn wrote no patch.json')
             time.sleep(10)
         raise TimeoutError('no LLM response before the turn deadline')
