@@ -9,7 +9,10 @@ MODEL=gpt-6-astra                    # full id; bare "astra" misresolves (openai
 EFFORT=high                          # owner decision 24 Nov 2026
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 REMOTE=/home/chardiwall/programs/lsm-search/results/conference/$SUB/$SEED/L/work
-LOCAL=$(realpath -m "${LLM_LOCAL:-$REPO/../results/conference/$SUB/$SEED/L/work}")   # Codex needs a normalized path
+# Work dirs live outside any project tree so no AGENTS.md is inherited; the user Codex config, rules, MCP servers and
+# hooks are ignored (measured 2026-11-24: 162k -> 20k input tokens, "no AGENTS.md or project instructions").
+LOCAL=$(realpath -m "${LLM_LOCAL:-$HOME/.cache/lsm-conf-llm/$SUB/$SEED/L/work}")   # Codex needs a normalized path
+ISOLATE=(--ignore-user-config --ignore-rules)
 export PYTHONPATH=$REPO/src
 mkdir -p "$LOCAL"
 for ((i = 0; i < BUDGET; i++)); do
@@ -23,7 +26,7 @@ for ((i = 0; i < BUDGET; i++)); do
   (cd "$D" && python3 -m lsm_conference.inspect graph.npz summary > inspect-summary.txt) || exit 1
   rm -f "$D/patch.json"
   echo "{\"seed\": $SEED, \"turn\": \"$K\", \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
-  CMD=(codex exec -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
+  CMD=(codex exec "${ISOLATE[@]}" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
        -C "$D" --json -o "$D/last-message.md" "Read PROMPT.md in this directory and follow it.")
   for launch in 1 2 3; do   # a launch error is infrastructure, not the model's turn: retry before charging it
     (cd "$D" && "${CMD[@]}" < /dev/null > "$D/events.jsonl" 2> "$D/stderr.txt") && break
@@ -36,7 +39,7 @@ for ((i = 0; i < BUDGET; i++)); do
     sleep 1800
     THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
     [ -n "$THREAD" ] || break
-    (cd "$D" && codex exec resume "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" --skip-git-repo-check \
+    (cd "$D" && codex exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" --skip-git-repo-check \
        --json -o "$D/last-message.md" "Continue: write patch.json as PROMPT.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done
   if [ -f "$D/patch.json" ]; then
