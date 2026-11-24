@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T04:25Z",
+ "updated": "2026-11-24T04:50Z",
  "phase": "B",
- "now": "T seed 1 running (5/25 grid points, ~93 s each). Queued jobs held so the Codex dry run (Slurm 4806, 2 evaluations) starts next. Setting up local GPU runs: isolated venv with CUDA JAX + 2.4 GB data download in progress.",
+ "now": "T seed 1 on spark-91d0 nearly done; Codex dry run 4806 next. Seed 5 O+T now running on the local RTX 4070 (cluster jobs for seed 5 cancelled). Local O seed 1 reproduced the cluster exactly (0.6053853, same weight hash).",
  "deadline": "2026-11-28",
  "gpu_hours_used": 0.37,
  "gpu_hours_cap": 300,
@@ -19,7 +19,7 @@
    "phase": "A",
    "name": "Compression vs readout-limit probes",
    "status": "done",
-   "note": "A2:7 readout limit (weak: P4 +1.5 pts); A1:4 unresolved; both liquids keep R2~0.6 of input info; summing windows +3 pts. Slurm 4781"
+   "note": "Corrected re-run 4807 (P1 block weights after scaling): input+A1 63.2, input+A2 68.2; verdicts unchanged (A2 readout limit, weak; A1 unresolved)"
   },
   {
    "id": "A3",
@@ -176,11 +176,20 @@
   {
    "time": "2026-11-24T04:25Z",
    "text": "Wrote B10 test scoring (gated), B11 analysis script, B12 dynamics runner; all dry-run tested. Freeze script ready."
+  },
+  {
+   "time": "2026-11-24T04:50Z",
+   "text": "A2 re-run 4807 (3.6 min CPU): P1 corrected; FACTS and probes figure updated."
+  },
+  {
+   "time": "2026-11-24T04:50Z",
+   "text": "Local workstation check: O seed 1 = 0.6053853296193129 (identical to cluster), 139 s/eval, peak RAM 7.7 GB. Seed 5 O/T moved to local."
   }
  ],
  "jobs": [
-  "4795 conf-T1 running (spark-91d0), 5/25",
-  "4806 conf-Ldry (Codex dry run) next",
-  "4796-4804 O/T seeds 2-5 + input: held until dry run starts"
+  "4795 conf-T1 running (spark-91d0)",
+  "4806 conf-Ldry next (Codex dry run, 2 evaluations)",
+  "4796-4801, 4804: O/T seeds 2-4 + input, held",
+  "LOCAL RTX 4070: O then T seed 5 (~1 h)"
  ]
 }
