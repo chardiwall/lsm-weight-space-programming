@@ -1,0 +1,21 @@
+#!/bin/bash
+# Run one arm x seed on this workstation (RTX 4070 Laptop, 30 GB RAM), then copy its outputs to the cluster run root.
+# Needs <seed>/calibration.json and <seed>/T/selected.json from the cluster first (copied here automatically).
+# Resource caps keep the desktop usable: 6 BLAS threads, JAX limited to 60 % of GPU memory.
+# Usage: scripts/local_arm.sh <arm> <seed> [budget]
+set -euo pipefail
+ARM=${1:?arm}; SEED=${2:?seed}; B=${3:-50}
+REPO=$(cd "$(dirname "$0")/.." && pwd); LOCAL=$REPO/../results/conference-local
+REMOTE=/home/chardiwall/programs/lsm-search/results/conference/runs
+mkdir -p "$LOCAL/runs/$SEED/T"
+scp -q nvidia-dgx:"$REMOTE/$SEED/calibration.json" "$LOCAL/runs/$SEED/"
+scp -q nvidia-dgx:"$REMOTE/$SEED/T/selected.json" "$LOCAL/runs/$SEED/T/"
+[ ! -e "$LOCAL/runs/$SEED/$ARM/ledger.jsonl" ] || { echo "local ledger exists; refusing to append" >&2; exit 1; }
+ssh nvidia-dgx test ! -e "$REMOTE/$SEED/$ARM/ledger.jsonl" || { echo "cluster already has $ARM seed $SEED" >&2; exit 1; }
+cd "$REPO"
+export PYTHONPATH=$REPO/src OMP_NUM_THREADS=6 OPENBLAS_NUM_THREADS=6 XLA_PYTHON_CLIENT_MEM_FRACTION=.6
+echo "local $ARM seed $SEED start $(date -u +%FT%TZ) rev $(git rev-parse --short=16 HEAD)" | tee "$LOCAL/runs/$SEED/$ARM.log"
+nice -n 5 .venv/bin/python -u scripts/run_arm.py --arm "$ARM" --seed "$SEED" --budget "$B" --run-root "$LOCAL/runs" \
+  --local "$LOCAL" --train-root "$LOCAL/tonic/DVSGesture/ibmGestureTrain" >> "$LOCAL/runs/$SEED/$ARM.log" 2>&1
+echo "end $(date -u +%FT%TZ) host $(hostname)" >> "$LOCAL/runs/$SEED/$ARM.log"
+scp -q -r "$LOCAL/runs/$SEED/$ARM" nvidia-dgx:"$REMOTE/$SEED/" && scp -q "$LOCAL/runs/$SEED/$ARM.log" nvidia-dgx:"$REMOTE/$SEED/$ARM/local-run.log"
