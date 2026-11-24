@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-24T04:07Z",
+ "updated": "2026-11-24T04:16Z",
  "phase": "A",
- "now": "Cluster infra fix: compute nodes read /home over Wi-Fi at ~0.4 MB/s, which stalled jobs 4777/4778 (cancelled). Jobs now stage venv+data to node-local disk over the wired link (1.07 GB/s). Resubmitted smoke 4779 and A2 4780.",
+ "now": "Running O then T (25-point gain grid) for seeds 1-5 on spark-91d0. Fixed a dev-cache loader bug that re-read 2.5 GB per clip. Next: Codex dry run (B7) when T seed 1 finishes, then cost pilot + freeze (B8).",
  "deadline": "2026-11-28",
- "gpu_hours_used": 0,
+ "gpu_hours_used": 0.37,
  "gpu_hours_cap": 300,
  "plan_changes": [],
  "tasks": [
@@ -46,8 +46,8 @@
    "id": "B2",
    "phase": "B",
    "name": "Simulator port and reservoir generator",
-   "status": "doing",
-   "note": "Code + 9 tests pass (Eq.6 to 1e-10, delay, refractory, signs, replay). GPU smoke 4779 pending"
+   "status": "done",
+   "note": "GPU smoke 4782: GPU=CPU to 2.7e-15 (float64), 1.4e-6 (float32) after forcing full-precision matmul; 1.1 s / 32 clips"
   },
   {
    "id": "B3",
@@ -68,21 +68,21 @@
    "phase": "B",
    "name": "Baselines O, T, input-only",
    "status": "doing",
-   "note": "baselines.py + tests pass; runner dry-run passes"
+   "note": "O and T for seeds 1-5 queued (4794-4803), input-only 4804"
   },
   {
    "id": "B6",
    "phase": "B",
    "name": "Patch rules and arms C, R, H",
-   "status": "doing",
-   "note": "patch.py, search.py: 19 tests pass; dry run N=50 B=5 passes"
+   "status": "done",
+   "note": "patch.py + search.py, dry run N=50 B=5 passes for C, R, H"
   },
   {
    "id": "B7",
    "phase": "B",
    "name": "LLM arm",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "inspect.py, prompt, cluster proposer and local Codex loop done; real 2-evaluation Codex dry run waits for T seed 1"
   },
   {
    "id": "B8",
@@ -156,10 +156,19 @@
   {
    "time": "2026-11-24T04:07Z",
    "text": "B6 patch/search implemented; end-to-end dry run of O,T,C,R,H,input passes locally (73 s)."
+  },
+  {
+   "time": "2026-11-24T04:16Z",
+   "text": "Smoke 4779 failed: GPU float32 differed from CPU (0.05) because JAX GPU matmul defaulted to reduced precision; forced highest precision -> 4782 passed (float64 diff 2.7e-15). Production uses float64 (same GPU time)."
+  },
+  {
+   "time": "2026-11-24T04:16Z",
+   "text": "O1 4783 cancelled: load_dev re-read the whole npz member per clip (1.6 TB read). Fixed with a RED/GREEN test; resubmitted all O/T jobs."
   }
  ],
  "jobs": [
-  "4779 conf-smoke (GPU): simulator GPU vs CPU, 8 recordings",
-  "4780 conf-a2 (CPU): A2 probes on pilot features"
+  "4794 conf-O1 running (spark-91d0)",
+  "4795-4803 O/T seeds 1-5 queued",
+  "4804 input-only queued"
  ]
 }
