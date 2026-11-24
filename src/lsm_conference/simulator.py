@@ -22,6 +22,8 @@ import numpy as np
 from .lif import decay_coefficients
 
 jax.config.update('jax_enable_x64', True)  # float64 for verification; float32 must be requested
+# Full-precision matmuls: the GPU default may round float32 operands to TF32, which flips threshold crossings.
+jax.config.update('jax_default_matmul_precision', 'highest')
 
 
 @lru_cache(maxsize=16)

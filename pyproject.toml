@@ -11,6 +11,9 @@ dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+sim = ["numpy==2.5.2", "jax==0.11.1", "scipy==1.18.1"]
+search = ["cma==4.5.0"]
+paper = ["matplotlib>=3.8"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
