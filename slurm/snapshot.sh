@@ -7,6 +7,6 @@ git diff --quiet HEAD -- || { echo "uncommitted tracked changes" >&2; exit 1; }
 REV=$(git rev-parse --short=16 HEAD)
 DEST=/home/chardiwall/programs/lsm-search/conference/snapshots/$REV
 if ! ssh nvidia-dgx test -d "$DEST"; then
-  git archive HEAD | ssh nvidia-dgx "mkdir -p $DEST.tmp && tar -x -C $DEST.tmp && cd $DEST.tmp && find . -type f | sort | xargs sha256sum > SHA256SUMS && chmod -R a-w . && mv $DEST.tmp $DEST"
+  git archive HEAD | ssh nvidia-dgx "mkdir -p $DEST.tmp && tar -x -C $DEST.tmp && cd $DEST.tmp && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS && chmod -R a-w . && mv $DEST.tmp $DEST"
 fi
 echo "$REV"
