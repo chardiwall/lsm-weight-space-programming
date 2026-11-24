@@ -8,8 +8,9 @@ ARM=${1:?arm}; SEED=${2:?seed}; B=${3:-50}
 REPO=$(cd "$(dirname "$0")/.." && pwd); LOCAL=$REPO/../results/conference-local
 REMOTE=/home/chardiwall/programs/lsm-search/results/conference/runs
 mkdir -p "$LOCAL/runs/$SEED/T"
-scp -q nvidia-dgx:"$REMOTE/$SEED/calibration.json" "$LOCAL/runs/$SEED/"
-scp -q nvidia-dgx:"$REMOTE/$SEED/T/selected.json" "$LOCAL/runs/$SEED/T/"
+# O computes calibration itself; later arms reuse the seed's calibration and T selection from the cluster if present
+scp -q nvidia-dgx:"$REMOTE/$SEED/calibration.json" "$LOCAL/runs/$SEED/" 2>/dev/null || true
+scp -q nvidia-dgx:"$REMOTE/$SEED/T/selected.json" "$LOCAL/runs/$SEED/T/" 2>/dev/null || true
 [ ! -e "$LOCAL/runs/$SEED/$ARM/ledger.jsonl" ] || { echo "local ledger exists; refusing to append" >&2; exit 1; }
 ssh nvidia-dgx test ! -e "$REMOTE/$SEED/$ARM/ledger.jsonl" || { echo "cluster already has $ARM seed $SEED" >&2; exit 1; }
 cd "$REPO"
@@ -18,4 +19,5 @@ echo "local $ARM seed $SEED start $(date -u +%FT%TZ) rev $(git rev-parse --short
 nice -n 5 .venv/bin/python -u scripts/run_arm.py --arm "$ARM" --seed "$SEED" --budget "$B" --run-root "$LOCAL/runs" \
   --local "$LOCAL" --train-root "$LOCAL/tonic/DVSGesture/ibmGestureTrain" >> "$LOCAL/runs/$SEED/$ARM.log" 2>&1
 echo "end $(date -u +%FT%TZ) host $(hostname)" >> "$LOCAL/runs/$SEED/$ARM.log"
-scp -q -r "$LOCAL/runs/$SEED/$ARM" nvidia-dgx:"$REMOTE/$SEED/" && scp -q "$LOCAL/runs/$SEED/$ARM.log" nvidia-dgx:"$REMOTE/$SEED/$ARM/local-run.log"
+ssh nvidia-dgx mkdir -p "$REMOTE/$SEED" && scp -q "$LOCAL/runs/$SEED/calibration.json" nvidia-dgx:"$REMOTE/$SEED/" &&
+  scp -q -r "$LOCAL/runs/$SEED/$ARM" nvidia-dgx:"$REMOTE/$SEED/" && scp -q "$LOCAL/runs/$SEED/$ARM.log" nvidia-dgx:"$REMOTE/$SEED/$ARM/local-run.log"
