@@ -1,0 +1,4 @@
+arm,selection_accuracy,confirmation_correct,confirmation_total,confirmation_accuracy,wilson_lo,wilson_hi,evaluations,gpu_hours,spike_rate_hz
+A0,0.64706,129,208,0.62019,0.55262,0.68341,0,0.0,
+A1,0.62032,127,208,0.61058,0.54288,0.67427,12,11.546,105.71
+A2,0.70053,139,208,0.66827,0.60174,0.72869,12,9.862,72.31

@@ -1,0 +1,5 @@
+comparison,scope,n,first_correct,second_correct,difference_points,only_first,only_second,mcnemar_exact_p
+A2-A1,"confirmation, pre-specified",208,139,127,5.769,27,15,0.08843
+A2-A0,"confirmation, post hoc",208,139,129,4.808,32,22,0.22033
+A2-A1,exploratory re-split (held subjects fitted phase-2 readouts),154,92,82,6.494,25,15,0.15386
+A2-A0,exploratory re-split (held subjects fitted phase-2 readouts),154,92,75,11.039,23,6,0.00232

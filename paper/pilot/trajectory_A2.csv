@@ -1,0 +1,13 @@
+trial,parent,kept,selection_correct,selection_total,selection_accuracy,spike_rate_hz,change
+0,,True,123,187,0.65775,40.86,local multiscale event routing
+1,0,False,112,187,0.59893,26.49,reduced input drive
+2,0,True,126,187,0.6738,50.9,increased input drive
+3,2,False,123,187,0.65775,58.94,further increased input drive
+4,2,False,122,187,0.65241,38.26,longer membrane integration
+5,2,True,129,187,0.68984,64.9,shorter membrane integration
+6,5,True,130,187,0.69519,70.16,further shortened membrane integration
+7,6,True,131,187,0.70053,73.92,smaller further reduction in membrane time
+8,7,False,129,187,0.68984,78.68,membrane decay faster than synaptic decay
+9,7,False,127,187,0.67914,68.38,modest input reduction at incumbent timescales
+10,7,False,129,187,0.68984,78.76,modest input increase at incumbent timescales
+11,7,False,128,187,0.68449,67.55,shorter synaptic current tails

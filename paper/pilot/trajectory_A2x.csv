@@ -1,0 +1,5 @@
+trial,parent,kept,selection_correct,selection_total,selection_accuracy,spike_rate_hz,change
+0,7,False,128,187,0.68449,76.04,exploratory A2x: weaker recurrent feedback
+1,7,False,129,187,0.68984,86.13,exploratory A2x: longer synaptic decay
+2,7,False,130,187,0.69519,78.89,exploratory A2x: longer membrane integration with stronger input
+3,7,False,129,187,0.68984,71.06,exploratory A2x: stronger recurrent feedback
