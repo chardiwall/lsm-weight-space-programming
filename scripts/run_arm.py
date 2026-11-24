@@ -1,0 +1,140 @@
+"""Run one arm for one seed on development data (B5, B6, B9). Outputs under $RUN_ROOT/<seed>/<arm>/.
+
+  O      one evaluation of the calibrated original reservoir
+  T      5 x 5 global input x recurrent gain grid; writes T/selected.json (a, b)
+  C R H  B evaluations from T over the shared patch space; writes <arm>/selected.json and selected_cum.npy
+  input  input-only readouts: {count, log1p} x windows {1, 4, 8, 16}, plus PCA to 500 dimensions of the best
+g_in is calibrated once per seed on 20 fixed development recordings and stored in <seed>/calibration.json.
+"""
+import argparse
+import fcntl
+import json
+import time
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import numpy as np
+
+from lsm_conference.baselines import calibrate_g_in, input_features, pick_t, scaled, t_grid
+from lsm_conference.devdata import build_dev, load_dev, save_dev
+from lsm_conference.evaluate import evaluate, fit_readout, readout_cv
+from lsm_conference.patch import patched_graph
+from lsm_conference.reservoir import ReservoirSpec, edge_table, make_reservoir
+from lsm_conference.search import Ledger, run_class_cma, run_hill, run_random
+from lsm_conference.simulator import run_clips
+from lsm_conference.splits import SEED, dev_folds, development_records, splits_document
+
+LAMBDAS = [1e-5, 1e-4, .001, .01, .1, 1., 10., 100., 1000., 10000.]  # pilot harness.LAMBDAS (UNVERIFIED)
+ARM_SEED = {'C': 1, 'R': 2, 'H': 3}
+CALIBRATION_RECORDINGS = 20  # B1 rule
+
+
+def dev(local, train_root):
+    path = Path(local) / 'dev.npz'
+    with open(Path(local) / 'dev.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not path.exists():
+            data, rates = build_dev(train_root); save_dev(str(path) + '.tmp.npz', data, rates)
+            Path(str(path) + '.tmp.npz').rename(path)
+    return load_dev(path)
+
+
+def write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=1, default=float))
+
+
+def calibrated_spec(spec, data, rates, seed, out):
+    path = out / 'calibration.json'
+    if path.exists():
+        return replace(spec, g_in=json.loads(path.read_text())['g_in'])
+    pick = np.random.default_rng(SEED).permutation(len(data.labels))[:CALIBRATION_RECORDINGS]
+    clips = [data.clips[r * data.views + v] for r in pick for v in range(data.views)]
+    durs = [data.durations_ms[r * data.views + v] for r in pick for v in range(data.views)]
+    model = spec.model(); t = time.perf_counter()
+
+    def measure(g):
+        _, counts = run_clips(clips, durs, g, model, batch_size=40)
+        rate = counts.sum(0) / (np.sum(durs) * .001)
+        return float(np.median(rate[g.excitatory]))
+    g, hist = calibrate_g_in(lambda x: make_reservoir(replace(spec, g_in=x), rates, seed), measure, 5., 50.)
+    write(path, {'g_in': g, 'history': hist, 'recordings': pick.tolist(), 'gpu_s': time.perf_counter() - t,
+                 'rule': 'median E rate in [5, 50] Hz on 20 fixed development recordings (UNVERIFIED)'})
+    return replace(spec, g_in=g)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--arm', required=True, choices=['O', 'T', 'C', 'R', 'H', 'input'])
+    ap.add_argument('--seed', type=int, required=True)
+    ap.add_argument('--budget', type=int, default=50)
+    ap.add_argument('--run-root', required=True)
+    ap.add_argument('--local', required=True)
+    ap.add_argument('--train-root', required=True)
+    ap.add_argument('--spec', default='protocol/reservoir.json')
+    ap.add_argument('--splits', default='protocol/splits.json')
+    a = ap.parse_args(argv)
+    data, rates = dev(a.local, a.train_root)
+    expected = json.loads(Path(a.splits).read_text())['sha256']
+    if splits_document(development_records(a.train_root))['sha256'] != expected:
+        raise ValueError('development listing differs from protocol/splits.json')
+    folds = dev_folds([{'path': str(i), 'subject': s, 'label': int(l)} for i, (s, l) in
+                       enumerate(zip(data.subjects, data.labels))])
+    out = Path(a.run_root) / str(a.seed); arm_dir = out / a.arm; arm_dir.mkdir(parents=True, exist_ok=True)
+    cache = Path(a.local) / 'features'
+    spec = ReservoirSpec.from_json(a.spec)
+    if a.arm == 'input':
+        return run_input(data, folds, arm_dir)
+    spec = calibrated_spec(spec, data, rates, a.seed, out); model = spec.model()
+    o = make_reservoir(spec, rates, a.seed)
+    led = Ledger(arm_dir / 'ledger.jsonl', a.arm, a.seed)
+    score = lambda g: evaluate(g, model, data, folds, LAMBDAS, cache_dir=cache)
+    if a.arm == 'O':
+        ev = score(o); led.append(index=0, patch=None, **{k: v for k, v in asdict(ev).items() if k != 'predictions'})
+        write(arm_dir / 'selected.json', {'index': 0, 'cv_accuracy': ev.cv_accuracy, 'predictions': ev.predictions})
+        return
+    if a.arm == 'T':
+        res = []
+        for i, (x, y) in enumerate(t_grid()):
+            ev = score(scaled(o, x, y)); res.append(((x, y), ev.cv_accuracy))
+            led.append(index=i, params={'w_in': x, 'w_rec': y}, **{k: v for k, v in asdict(ev).items() if k != 'predictions'})
+        x, y = pick_t(res)
+        write(arm_dir / 'selected.json', {'w_in': x, 'w_rec': y, 'cv_accuracy': dict(res)[(x, y)], 'rule': 'ties nearest (1,1)'})
+        return
+    t = json.loads((out / 'T/selected.json').read_text()); tg = scaled(o, t['w_in'], t['w_rec']); edges = edge_table(tg)
+    patched = lambda cum: score(patched_graph(tg, edges, cum))
+    rng = np.random.default_rng([a.seed, ARM_SEED[a.arm]])
+    run = {'C': lambda: run_class_cma(a.seed, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy']),
+           'R': lambda: run_random(rng, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy']),
+           'H': lambda: run_hill(rng, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy'])}[a.arm]
+    best = run()
+    np.save(arm_dir / 'selected_cum.npy', best.pop('cum'))
+    write(arm_dir / 'selected.json', best | {'budget': a.budget, 'start': 'T', 'start_cv_accuracy': t['cv_accuracy']})
+
+
+def run_input(data, folds, arm_dir):
+    rows, best = [], None
+    for transform in ('count', 'log1p'):
+        for w in (1, 4, 8, 16):
+            x = input_features(data.clips, data.views, w, transform)
+            pred = readout_cv(x, data.labels, data.subjects, folds, LAMBDAS)
+            acc = float(np.mean(pred == data.labels)); rows.append({'transform': transform, 'windows': w, 'cv_accuracy': acc})
+            if best is None or acc > best[0]:
+                best = (acc, transform, w, x)
+    acc, transform, w, x = best
+    pred = np.full(len(data.labels), -1)
+    for tr, va in folds:   # PCA to 500 dims, fitted on the fitting recordings' views only
+        flat = x[tr].reshape(-1, x.shape[2]); mu = flat.mean(0)
+        _, _, vt = np.linalg.svd(flat - mu, full_matrices=False); basis = vt[:500].T
+        proj = lambda r: ((x[r] - mu) @ basis)
+        z = np.zeros((len(data.labels), x.shape[1], basis.shape[1])); z[tr] = proj(tr); z[va] = proj(va)
+        mu2, sd, wr, b, _ = fit_readout(z, data.labels, data.subjects, tr, LAMBDAS)
+        pred[va] = (np.einsum('rvd,dk->rk', (z[va] - mu2) / sd, wr) + x.shape[1] * b).argmax(1)
+    rows.append({'transform': transform, 'windows': w, 'pca': 500, 'cv_accuracy': float(np.mean(pred == data.labels))})
+    for r in rows:
+        Ledger(arm_dir / 'ledger.jsonl', 'input', 0).append(**r, status='ok')
+    write(arm_dir / 'selected.json', {'transform': transform, 'windows': w, 'cv_accuracy': acc, 'rows': rows})
+
+
+if __name__ == '__main__':
+    main()
