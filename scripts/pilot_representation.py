@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from lsm_conference.geometry import effective_rank, participation_ratio, scatter_ratio
+from lsm_conference.geometry import _spectrum, effective_rank, participation_ratio, scatter_ratio
 from lsm_conference.probes import (grouped_cv, knn_fp, pca_fp, rbf_kernel_ridge_fp, reconstruction_r2, ridge_fp,
                                    ridge_scores, subject_folds)
 
@@ -90,6 +90,8 @@ def run(results, train_root, out):
     scores = np.zeros((len(y), 11))
     for tr, va in folds:
         scores[va] = ridge_scores(x['A0'][tr], y[tr], g[tr], x['A0'][va], LAMBDAS)
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    np.savez(out / 'spectra.npz', **{k: np.sort(_spectrum(x[k]))[::-1] for k in ('A0', 'A1', 'A2')})
     for k in ('A0', 'A1', 'A2'):
         log(probe='geometry', features=k, participation_ratio=participation_ratio(x[k]),
             effective_rank=effective_rank(x[k]), scatter_ratio=scatter_ratio(x[k], y), dims=x[k].shape[1])
@@ -115,7 +117,6 @@ def run(results, train_root, out):
                      p4_b=(kbest <= 128 and pca[kbest] - pca[512] >= GAIN) or subj[12] - subj[11] >= 1.0)
         summary[k] = dict(flags, verdict=verdict(**flags))
         log(probe='verdict', features=k, **summary[k])
-    out = Path(out); out.mkdir(parents=True, exist_ok=True)
     keys = sorted({c for r in rows for c in r}, key=lambda c: (c not in ('probe', 'features'), c))
     with open(out / 'representation.csv', 'w') as f:
         f.write(','.join(keys) + '\n')

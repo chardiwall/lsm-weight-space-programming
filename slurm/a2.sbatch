@@ -7,7 +7,7 @@
 #SBATCH --exclude=spark-2c1b
 #SBATCH --no-requeue
 #SBATCH --cpus-per-task=12
-#SBATCH --mem=80G
+#SBATCH --mem=40G
 #SBATCH --time=08:00:00
 set -euo pipefail
 ROOT=/home/chardiwall/programs/lsm-search
