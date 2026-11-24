@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T20:59Z",
+ "updated": "2026-11-24T22:28Z",
  "phase": "B",
- "now": "B9: cluster runs C/R/H seeds 3,4 (jobs 4917-4922); laptop finishes L seed 1 (turn 48/50, best 63.97 %), then R2, H2. Remaining after that: L seeds 2-5.",
+ "now": "L runs started: L2/L3/L4 queued on cluster (jobs 4923-4925, behind C/R/H seeds 3,4; all nodes currently held by another user), their Codex loops waiting on the laptop. Laptop: R2 (32/50) -> L5 -> H2.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -236,6 +236,14 @@
   {
    "time": "2026-11-24T20:59Z",
    "text": "Laptop idle 14:10-20:50Z: chain waited on a pgrep that matched itself. Fixed; L1 resumed 20:52Z, turn 46 kept at 63.97 %."
+  },
+  {
+   "time": "2026-11-24T22:28Z",
+   "text": "L seed 1 finished 21:05Z: 63.97 % dev CV (T1 63.23 %; best edit at evaluation 46; measured)."
+  },
+  {
+   "time": "2026-11-24T22:28Z",
+   "text": "Submitted L seeds 2-4 (jobs 4923-4925, snapshot 76e8a69789a03003); L seed 5 runs on the laptop after R2."
   }
  ],
  "jobs": [
