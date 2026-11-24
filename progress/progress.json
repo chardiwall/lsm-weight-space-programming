@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-24T12:59Z",
+ "updated": "2026-11-24T20:59Z",
  "phase": "B",
- "now": "Cluster compute nodes DOWN since 12:43Z (spark-91d0, spark-2c1b Not responding). L seed 1 (46/50) resumes locally after C seed 2 (~13:50Z), then R2, H2. 8 cluster jobs stay queued.",
+ "now": "B9: cluster runs C/R/H seeds 3,4 (jobs 4917-4922); laptop finishes L seed 1 (turn 48/50, best 63.97 %), then R2, H2. Remaining after that: L seeds 2-5.",
  "deadline": "2026-11-28",
- "gpu_hours_used": 1.3,
+ "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
  "plan_changes": [],
  "tasks": [
@@ -224,6 +224,18 @@
   {
    "time": "2026-11-24T12:59Z",
    "text": "Job 4808 L1 NODE_FAIL 12:43Z at 46/50 evals; both compute nodes went down together (outage, not our load). Added ledger-replay resume for L (tests 120/120 pass, commit pushed); L1 will finish locally."
+  },
+  {
+   "time": "2026-11-24T20:59Z",
+   "text": "Cluster nodes recovered 13:23Z; O3 59.89, T3 63.32, O4 60.72, T4 63.32, input-only 59.98 (log1p, 8 windows), C1 64.07, R1 63.60, H1 63.79 % dev CV (measured)."
+  },
+  {
+   "time": "2026-11-24T20:59Z",
+   "text": "C2 63.51 % (T2 62.95). It ran twice by accident (script edited while running); the repeat was bit-identical, kept as a determinism replicate."
+  },
+  {
+   "time": "2026-11-24T20:59Z",
+   "text": "Laptop idle 14:10-20:50Z: chain waited on a pgrep that matched itself. Fixed; L1 resumed 20:52Z, turn 46 kept at 63.97 %."
   }
  ],
  "jobs": [
