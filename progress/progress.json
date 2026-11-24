@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-24T03:58Z",
+ "updated": "2026-11-24T04:07Z",
  "phase": "A",
  "now": "Cluster infra fix: compute nodes read /home over Wi-Fi at ~0.4 MB/s, which stalled jobs 4777/4778 (cancelled). Jobs now stage venv+data to node-local disk over the wired link (1.07 GB/s). Resubmitted smoke 4779 and A2 4780.",
  "deadline": "2026-11-28",
@@ -18,8 +18,8 @@
    "id": "A2",
    "phase": "A",
    "name": "Compression vs readout-limit probes",
-   "status": "doing",
-   "note": "Slurm 4777 (CPU) running probes P1-P5 on cached pilot features; hashes of features-004/007 verified"
+   "status": "done",
+   "note": "A2:7 readout limit (weak: P4 +1.5 pts); A1:4 unresolved; both liquids keep R2~0.6 of input info; summing windows +3 pts. Slurm 4781"
   },
   {
    "id": "A3",
@@ -67,15 +67,15 @@
    "id": "B5",
    "phase": "B",
    "name": "Baselines O, T, input-only",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "baselines.py + tests pass; runner dry-run passes"
   },
   {
    "id": "B6",
    "phase": "B",
    "name": "Patch rules and arms C, R, H",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "patch.py, search.py: 19 tests pass; dry run N=50 B=5 passes"
   },
   {
    "id": "B7",
@@ -148,6 +148,14 @@
   {
    "time": "2026-11-24T03:58Z",
    "text": "B3 done: protocol/splits.json, exposure-audit.md. B4 evaluator implemented with tests."
+  },
+  {
+   "time": "2026-11-24T04:07Z",
+   "text": "A2 complete (Slurm 4781, 2 min CPU): paper/pilot/representation.md."
+  },
+  {
+   "time": "2026-11-24T04:07Z",
+   "text": "B6 patch/search implemented; end-to-end dry run of O,T,C,R,H,input passes locally (73 s)."
   }
  ],
  "jobs": [

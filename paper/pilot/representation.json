@@ -1,0 +1,154 @@
+{
+ "rows": [
+  {
+   "probe": "geometry",
+   "features": "A0",
+   "participation_ratio": 14.473716748360346,
+   "effective_rank": 532.9336647822728,
+   "scatter_ratio": 0.40700903833228697,
+   "dims": 16384
+  },
+  {
+   "probe": "geometry",
+   "features": "A1",
+   "participation_ratio": 1.5304532450419772,
+   "effective_rank": 319.29207485920483,
+   "scatter_ratio": 0.4978932557301728,
+   "dims": 160000
+  },
+  {
+   "probe": "geometry",
+   "features": "A2",
+   "participation_ratio": 10.123177567732418,
+   "effective_rank": 405.06366340392424,
+   "scatter_ratio": 0.5884435786306715,
+   "dims": 160000
+  },
+  {
+   "probe": "P3",
+   "features": "A0",
+   "ridge": 56.3,
+   "knn": 58.65,
+   "rbf": 62.17
+  },
+  {
+   "probe": "P3",
+   "features": "A1",
+   "ridge": 59.53,
+   "knn": 49.41,
+   "rbf": 63.49
+  },
+  {
+   "probe": "P3",
+   "features": "A2",
+   "ridge": 65.25,
+   "knn": 56.74,
+   "rbf": 64.96
+  },
+  {
+   "probe": "P1",
+   "features": "A0+A1",
+   "ridge": 59.97,
+   "input_only": 56.3
+  },
+  {
+   "probe": "P2",
+   "features": "A1",
+   "r2_to_input_scores": 0.6122596799706226
+  },
+  {
+   "probe": "P4-pca",
+   "features": "A1",
+   "k16": 56.74,
+   "k32": 57.04,
+   "k64": 56.01,
+   "k128": 56.45,
+   "k256": 58.5,
+   "k512": 59.97
+  },
+  {
+   "probe": "P4-subjects",
+   "features": "A1",
+   "subjects5": 54.84,
+   "subjects8": 57.36,
+   "subjects11": 59.27,
+   "subjects12": 59.53
+  },
+  {
+   "probe": "P5",
+   "features": "A1",
+   "ridge_4_windows": 59.53,
+   "ridge_1_window": 62.76
+  },
+  {
+   "probe": "verdict",
+   "features": "A1",
+   "p1_gain": true,
+   "p2_high": true,
+   "p3_b": false,
+   "p4_b": false,
+   "verdict": "unresolved"
+  },
+  {
+   "probe": "P1",
+   "features": "A0+A2",
+   "ridge": 67.6,
+   "input_only": 56.3
+  },
+  {
+   "probe": "P2",
+   "features": "A2",
+   "r2_to_input_scores": 0.5898149290568361
+  },
+  {
+   "probe": "P4-pca",
+   "features": "A2",
+   "k16": 54.11,
+   "k32": 56.6,
+   "k64": 61.0,
+   "k128": 63.78,
+   "k256": 64.08,
+   "k512": 65.1
+  },
+  {
+   "probe": "P4-subjects",
+   "features": "A2",
+   "subjects5": 57.77,
+   "subjects8": 62.55,
+   "subjects11": 63.78,
+   "subjects12": 65.25
+  },
+  {
+   "probe": "P5",
+   "features": "A2",
+   "ridge_4_windows": 65.25,
+   "ridge_1_window": 67.89
+  },
+  {
+   "probe": "verdict",
+   "features": "A2",
+   "p1_gain": true,
+   "p2_high": true,
+   "p3_b": false,
+   "p4_b": true,
+   "verdict": "readout limit"
+  }
+ ],
+ "summary": {
+  "A1": {
+   "p1_gain": true,
+   "p2_high": true,
+   "p3_b": false,
+   "p4_b": false,
+   "verdict": "unresolved"
+  },
+  "A2": {
+   "p1_gain": true,
+   "p2_high": true,
+   "p3_b": false,
+   "p4_b": true,
+   "verdict": "readout limit"
+  }
+ },
+ "label": "derived, post hoc, search-train CV"
+}
