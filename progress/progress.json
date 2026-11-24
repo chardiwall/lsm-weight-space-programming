@@ -1,0 +1,30 @@
+{
+  "updated": "2026-11-24T03:15Z",
+  "phase": "A",
+  "now": "Waiting for the coding agent to start Phase A.",
+  "deadline": "2026-11-28",
+  "gpu_hours_used": 0,
+  "gpu_hours_cap": 300,
+  "plan_changes": [],
+  "tasks": [
+    {"id":"A1","phase":"A","name":"Pilot result tables","status":"todo","note":""},
+    {"id":"A2","phase":"A","name":"Compression vs readout-limit probes","status":"todo","note":""},
+    {"id":"A3","phase":"A","name":"Paper figures","status":"todo","note":""},
+    {"id":"A4","phase":"A","name":"Fact sheet for the manuscript","status":"todo","note":""},
+    {"id":"B1","phase":"B","name":"Reservoir source manifest","status":"todo","note":""},
+    {"id":"B2","phase":"B","name":"Simulator port and reservoir generator","status":"todo","note":""},
+    {"id":"B3","phase":"B","name":"Folds, sealed test, exposure audit","status":"todo","note":""},
+    {"id":"B4","phase":"B","name":"Shared evaluator","status":"todo","note":""},
+    {"id":"B5","phase":"B","name":"Baselines O, T, input-only","status":"todo","note":""},
+    {"id":"B6","phase":"B","name":"Patch rules and arms C, R, H","status":"todo","note":""},
+    {"id":"B7","phase":"B","name":"LLM arm","status":"todo","note":""},
+    {"id":"B8","phase":"B","name":"Cost pilot and freeze","status":"todo","note":""},
+    {"id":"B9","phase":"B","name":"Search runs","status":"todo","note":""},
+    {"id":"B10","phase":"B","name":"Single test unlock","status":"todo","note":""},
+    {"id":"B11","phase":"B","name":"Analysis and verdict","status":"todo","note":""},
+    {"id":"B12","phase":"B","name":"Representation and dynamics","status":"todo","note":""}
+  ],
+  "log": [
+    {"time":"2026-11-24T03:15Z","text":"Plan restructured into Phase A (pilot paper) and Phase B (follow-up). Tracker created."}
+  ]
+}

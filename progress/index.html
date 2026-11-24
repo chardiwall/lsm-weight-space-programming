@@ -1,0 +1,58 @@
+<title>Reservoir Study Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow column — status line, two progress bars, task list, log. */
+:root{--bg:#f6f7f9;--panel:#ffffff;--fg:#1b2230;--mute:#5d6878;--line:#dde2ea;--accent:#2f5bd3;
+--done:#2e7d4f;--doing:#c27a10;--blocked:#c23b3b;--todo:#9aa4b2;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--panel:#1a2029;--fg:#e4e8ef;--mute:#98a3b3;--line:#2b3340;--accent:#7d9cf0;--done:#5cbf86;--doing:#e3a542;--blocked:#ec7070;--todo:#5f6a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161d;--panel:#1a2029;--fg:#e4e8ef;--mute:#98a3b3;--line:#2b3340;--accent:#7d9cf0;--done:#5cbf86;--doing:#e3a542;--blocked:#ec7070;--todo:#5f6a7a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+main{max-width:720px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.meta{color:var(--mute);font-size:13px;font-family:var(--mono)}
+.now{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:12px 14px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;font-size:13px}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--done)}
+.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+li.task{display:grid;grid-template-columns:44px 1fr auto;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);align-items:baseline}
+.id{font-family:var(--mono);color:var(--mute)}
+.note{display:block;color:var(--mute);font-size:13px}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.done{color:var(--done)}.doing{color:var(--doing)}.blocked{color:var(--blocked)}.todo{color:var(--todo)}
+.log li{font-size:13px;display:grid;grid-template-columns:130px 1fr;gap:10px}
+.log time{font-family:var(--mono);color:var(--mute)}
+.warn{color:var(--blocked)}
+</style>
+<main>
+  <header><h1>Reservoir study progress</h1><div class="meta" id="meta">Loading…</div></header>
+  <section class="now"><h2>Agent is doing now</h2><div id="now"></div></section>
+  <section class="bars" id="bars"></section>
+  <section><h2>Plan changes</h2><ul id="changes"></ul></section>
+  <section><h2>Tasks</h2><ul id="tasks"></ul></section>
+  <section class="log"><h2>Recent log</h2><ul id="log"></ul></section>
+</main>
+<script>
+const label={done:"Done",doing:"In progress",blocked:"Blocked",todo:"Not started"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+fetch("progress.json",{cache:"no-store"}).then(r=>r.json()).then(p=>{
+  document.getElementById("meta").textContent=`Updated ${p.updated} · Phase ${p.phase} · Phase A due ${p.deadline}`;
+  document.getElementById("now").textContent=p.now;
+  const bars=document.getElementById("bars");
+  for(const ph of ["A","B"]){const t=p.tasks.filter(x=>x.phase===ph),d=t.filter(x=>x.status==="done").length;
+    const b=el("div","bar");b.append(el("span",null,"Phase "+ph));const tr=el("div","track"),f=el("div","fill");f.style.width=(100*d/t.length)+"%";tr.append(f);b.append(tr,el("span","num",`${d}/${t.length}`));bars.append(b)}
+  const g=el("div","bar");g.append(el("span",null,"GPU hours"));const tr=el("div","track"),f=el("div","fill");f.style.width=Math.min(100,100*p.gpu_hours_used/p.gpu_hours_cap)+"%";f.style.background="var(--accent)";tr.append(f);g.append(tr,el("span","num",`${p.gpu_hours_used}/${p.gpu_hours_cap}`));bars.append(g);
+  const ch=document.getElementById("changes");
+  if(!p.plan_changes.length)ch.append(el("li",null,"None. The agent is following PLAN.md as written."));
+  else p.plan_changes.forEach(c=>ch.append(el("li","warn",c)));
+  const ul=document.getElementById("tasks");
+  p.tasks.forEach(t=>{const li=el("li","task");li.append(el("span","id",t.id));const n=el("span",null,t.name);if(t.note)n.append(el("span","note",t.note));li.append(n,el("span","pill "+t.status,label[t.status]||t.status));ul.append(li)});
+  const lg=document.getElementById("log");
+  p.log.slice(-10).reverse().forEach(e=>{const li=el("li");li.append(el("time",null,e.time),el("span",null,e.text));lg.append(li)});
+}).catch(()=>{document.getElementById("meta").textContent="Could not load progress.json."});
+</script>
