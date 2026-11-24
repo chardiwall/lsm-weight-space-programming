@@ -9,20 +9,28 @@ MODEL=gpt-6-astra                    # full id; bare "astra" misresolves (openai
 EFFORT=high                          # owner decision 24 Nov 2026
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 REMOTE=/home/chardiwall/programs/lsm-search/results/conference/$SUB/$SEED/L/work
-LOCAL=${LLM_LOCAL:-$REPO/../results/conference/$SUB/$SEED/L/work}
+LOCAL=$(realpath -m "${LLM_LOCAL:-$REPO/../results/conference/$SUB/$SEED/L/work}")   # Codex needs a normalized path
 export PYTHONPATH=$REPO/src
 mkdir -p "$LOCAL"
 for ((i = 0; i < BUDGET; i++)); do
   K=$(printf %03d "$i"); D=$LOCAL/turn-$K
   [ -f "$D/uploaded" ] && continue
   until ssh nvidia-dgx test -f "$REMOTE/turn-$K/request"; do sleep 30; done
-  mkdir -p "$D"; scp -q nvidia-dgx:"$REMOTE/turn-$K/{PROMPT.md,ledger.jsonl,graph.npz}" "$D/"
-  (cd "$D" && python3 -m lsm_conference.inspect graph.npz summary > inspect-summary.txt)
+  mkdir -p "$D"
+  for f in PROMPT.md ledger.jsonl graph.npz; do   # one file per scp: remote brace expansion is not portable
+    until scp -q nvidia-dgx:"$REMOTE/turn-$K/$f" "$D/"; do sleep 30; done
+  done
+  (cd "$D" && python3 -m lsm_conference.inspect graph.npz summary > inspect-summary.txt) || exit 1
   rm -f "$D/patch.json"
   echo "{\"seed\": $SEED, \"turn\": \"$K\", \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
   CMD=(codex exec -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
        -C "$D" --json -o "$D/last-message.md" "Read PROMPT.md in this directory and follow it.")
-  (cd "$D" && "${CMD[@]}" < /dev/null > "$D/events.jsonl" 2> "$D/stderr.txt")
+  for launch in 1 2 3; do   # a launch error is infrastructure, not the model's turn: retry before charging it
+    (cd "$D" && "${CMD[@]}" < /dev/null > "$D/events.jsonl" 2> "$D/stderr.txt") && break
+    [ -f "$D/patch.json" ] && break
+    grep -q '"thread_id"' "$D/events.jsonl" && break
+    echo "codex launch failed (attempt $launch): $(tail -1 "$D/stderr.txt")"; sleep 60
+  done
   for attempt in 1 2 3 4 5 6; do   # usage limit: resume the same thread after a wait (pilot practice)
     grep -qi -E "usage limit|rate limit" "$D/events.jsonl" "$D/stderr.txt" || break
     sleep 1800
