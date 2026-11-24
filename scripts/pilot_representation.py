@@ -1,9 +1,10 @@
 """A2: compression or readout limit? Post hoc probes on the pilot's search-train rows (682 recordings, 15 subjects).
 
-Inputs (pilot results root; hashes checked against the pilot evaluation records):
-  A0  dvsgesture-wsp-25081ca8fc85c105/input-frames.npz  frames (869,16,2048); pilot A0 winner = log1p, 8 windows
-  A1:4 dvsgesture-wsp-5aa1339ab1d27e9e/features-004.npy (869,160000)
-  A2:7 dvsgesture-wsp-5aa1339ab1d27e9e/amended-b12/A2/features-007.npy (869,160000)
+Inputs (staged by slurm/stage.sh under flat names; hashes checked against the pilot evaluation records):
+  A0  a0-input-frames.npz = results/dvsgesture-wsp-25081ca8fc85c105/input-frames.npz  frames (869,16,2048);
+      pilot A0 winner = log1p, 8 windows
+  A1:4 a1-features-004.npy = results/dvsgesture-wsp-5aa1339ab1d27e9e/features-004.npy (869,160000)
+  A2:7 a2-features-007.npy = .../dvsgesture-wsp-5aa1339ab1d27e9e/amended-b12/A2/features-007.npy (869,160000)
 Liquid column order (harness.evaluate + backends/brainpy._compiled): row = (view 4, window 4, neuron 10000) flattened.
 Row order = sorted ibmGestureTrain paths of the train+selection subjects (side_studies/dvsgesture_wsp/data.py
 search_data); only file names are listed, no recording is opened. Labels are checked against the npz labels.
@@ -44,7 +45,7 @@ def _sha(path):
 
 
 def load(results, train_root):
-    z = np.load(Path(results) / 'dvsgesture-wsp-25081ca8fc85c105/input-frames.npz')
+    z = np.load(Path(results) / 'a0-input-frames.npz')
     labels, train = z['labels'], z['train']
     keep = {'user03', 'user09', 'user10', 'user21', 'user04', 'user05', 'user06', 'user07', 'user08', 'user11',
             'user12', 'user13', 'user15', 'user16', 'user17', 'user18', 'user19', 'user20', 'user23'}
@@ -53,8 +54,7 @@ def load(results, train_root):
         raise ValueError('row order differs from the pilot')
     subjects = np.array([re.match(r'(user\d+)_', p.parent.name)[1] for p in paths])
     a0 = np.log1p(z['frames'].reshape(len(labels), 8, 2, -1).sum(2).reshape(len(labels), -1))
-    base = Path(results) / 'dvsgesture-wsp-5aa1339ab1d27e9e'
-    files = {'A1': base / 'features-004.npy', 'A2': base / 'amended-b12/A2/features-007.npy'}
+    files = {'A1': Path(results) / 'a1-features-004.npy', 'A2': Path(results) / 'a2-features-007.npy'}
     for k, f in files.items():
         if _sha(f) != SHA[k]:
             raise ValueError(f'{k} feature hash differs from the pilot record')

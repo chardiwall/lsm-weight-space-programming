@@ -15,5 +15,5 @@ ROOT=/home/chardiwall/programs/lsm-search
 SRC=$ROOT/conference/snapshots/${1:?snapshot revision required}
 cd "$SRC"; sha256sum -c --quiet SHA256SUMS
 export PYTHONPATH=$SRC/src PYTHONDONTWRITEBYTECODE=1 XLA_PYTHON_CLIENT_PREALLOCATE=false
-/home/chardiwall/programs/lsm-design-space/.venv-enroot/bin/python scripts/smoke_simulator.py \
-  --train-root $ROOT/data/tonic/DVSGesture/ibmGestureTrain --spec protocol/reservoir.json --g-in ${2:-1.0}
+source slurm/stage.sh
+"$PY" -u scripts/smoke_simulator.py --train-root "$DVS/DVSGesture/ibmGestureTrain" --spec protocol/reservoir.json --g-in ${2:-1.0}

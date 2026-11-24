@@ -14,6 +14,6 @@ ROOT=/home/chardiwall/programs/lsm-search
 SRC=$ROOT/conference/snapshots/${1:?snapshot revision required}
 cd "$SRC"; sha256sum -c --quiet SHA256SUMS
 export PYTHONPATH=$SRC/src:$SRC/scripts PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=12 OPENBLAS_NUM_THREADS=12
+source slurm/stage.sh
 OUT=$ROOT/results/conference/pilot-a2-$1-$SLURM_JOB_ID
-/home/chardiwall/programs/lsm-design-space/.venv-enroot/bin/python scripts/pilot_representation.py \
-  --results $ROOT/results --train-root $ROOT/data/tonic/DVSGesture/ibmGestureTrain --out "$OUT"
+"$PY" -u scripts/pilot_representation.py --results "$PILOT" --train-root "$DVS/DVSGesture/ibmGestureTrain" --out "$OUT"
