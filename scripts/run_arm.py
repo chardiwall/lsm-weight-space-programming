@@ -26,6 +26,7 @@ from lsm_conference.splits import SEED, dev_folds, development_records, splits_d
 
 LAMBDAS = [1e-5, 1e-4, .001, .01, .1, 1., 10., 100., 1000., 10000.]  # pilot harness.LAMBDAS (UNVERIFIED)
 ARM_SEED = {'C': 1, 'R': 2, 'H': 3}
+PRECISION = 'float64'  # B2 smoke 4782: GPU = CPU to 2.7e-15, same GPU time as float32 (1.14 s / 32 clips)
 CALIBRATION_RECORDINGS = 20  # B1 rule
 
 
@@ -54,7 +55,7 @@ def calibrated_spec(spec, data, rates, seed, out):
     model = spec.model(); t = time.perf_counter()
 
     def measure(g):
-        _, counts = run_clips(clips, durs, g, model, batch_size=40)
+        _, counts = run_clips(clips, durs, g, model, batch_size=40, precision=PRECISION)
         rate = counts.sum(0) / (np.sum(durs) * .001)
         return float(np.median(rate[g.excitatory]))
     g, hist = calibrate_g_in(lambda x: make_reservoir(replace(spec, g_in=x), rates, seed), measure, 5., 50.)
@@ -88,7 +89,7 @@ def main(argv=None):
     spec = calibrated_spec(spec, data, rates, a.seed, out); model = spec.model()
     o = make_reservoir(spec, rates, a.seed)
     led = Ledger(arm_dir / 'ledger.jsonl', a.arm, a.seed)
-    score = lambda g: evaluate(g, model, data, folds, LAMBDAS, cache_dir=cache)
+    score = lambda g: evaluate(g, model, data, folds, LAMBDAS, precision=PRECISION, cache_dir=cache)
     if a.arm == 'O':
         ev = score(o); led.append(index=0, patch=None, **{k: v for k, v in asdict(ev).items() if k != 'predictions'})
         write(arm_dir / 'selected.json', {'index': 0, 'cv_accuracy': ev.cv_accuracy, 'predictions': ev.predictions})
