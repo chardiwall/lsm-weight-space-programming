@@ -1,5 +1,6 @@
 #!/bin/bash
-# One arm x seed on development data (scripts/run_arm.py). Usage: sbatch arm.sbatch <rev> <arm> <seed> [budget]
+# One arm x seed on development data (scripts/run_arm.py).
+# Usage: sbatch arm.sbatch <rev> <arm> <seed> [budget, default 50] [run subdir, default runs]
 # Resources UNVERIFIED.
 #SBATCH --job-name=conf-arm
 #SBATCH --output=/home/chardiwall/programs/lsm-search/results/slurm/%x-%j.out
@@ -18,6 +19,6 @@ cd "$SRC"; sha256sum -c --quiet SHA256SUMS
 export PYTHONPATH=$SRC/src PYTHONDONTWRITEBYTECODE=1 XLA_PYTHON_CLIENT_PREALLOCATE=false OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8
 source slurm/stage.sh
 echo "job $SLURM_JOB_ID node $(hostname) rev $1 arm $2 seed $3 start $(date -u +%FT%TZ)"
-"$PY" -u scripts/run_arm.py --arm "$2" --seed "$3" --budget "${4:-50}" --run-root "$ROOT/results/conference/runs" \
+"$PY" -u scripts/run_arm.py --arm "$2" --seed "$3" --budget "${4:-50}" --run-root "$ROOT/results/conference/${5:-runs}" \
   --local "$LOCAL" --train-root "$DVS/DVSGesture/ibmGestureTrain"
 echo "end $(date -u +%FT%TZ)"
