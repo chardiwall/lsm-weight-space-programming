@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T05:44Z",
+ "updated": "2026-11-24T05:51Z",
  "phase": "B",
- "now": "L seed 1 running on spark-91d0 (Slurm 4808); first isolated Codex turn proposed EE x1.1 + EI x1.05. C1, R1, H1, then O/T seeds 3-4 and input queued. Local RTX 4070: T seed 5.",
+ "now": "L seed 1 on spark-91d0 with local Codex loop. Local RTX 4070 now runs seed 5 C -> R -> H (~6 h). Cluster queue: C1, R1, H1, O/T seeds 3-4, input.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 1.3,
  "gpu_hours_cap": 300,
@@ -68,7 +68,7 @@
    "phase": "B",
    "name": "Baselines O, T, input-only",
    "status": "doing",
-   "note": "T1 63.2%, T2 63.0% (both w_in x2, w_rec x0.75). Seeds 3-4 queued; seed 5 T on local GPU (13/25)"
+   "note": "T: seed1 63.2, seed2 63.0, seed5 64.8 (w_in x2 in all; w_rec 0.75/0.75/1.5). O: 60.5, ?, 60.3. Seeds 3-4 queued"
   },
   {
    "id": "B6",
@@ -200,12 +200,16 @@
   {
    "time": "2026-11-24T05:44Z",
    "text": "T seed 2 (Slurm 4797): w_in x2, w_rec x0.75 = 62.95% CV (measured)."
+  },
+  {
+   "time": "2026-11-24T05:51Z",
+   "text": "Seed 5 O/T done locally (O 60.26%, T 64.81% at w_in x2, w_rec x1.5). Provenance recorded in protocol/FREEZE.md (no scientific diff to freeze-v1)."
   }
  ],
  "jobs": [
   "4808 conf-L1 running (spark-91d0) + local Codex loop",
   "4809-4811 C1/R1/H1 queued",
   "4798-4801, 4804 O/T seeds 3-4 + input queued",
-  "LOCAL RTX 4070: T seed 5 (13/25)"
+  "LOCAL RTX 4070: C5 -> R5 -> H5"
  ]
 }
