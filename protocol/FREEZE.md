@@ -14,3 +14,7 @@ project AGENTS.md files; the prompt (hash in frozen.json) did not change.
 - 2026-11-24 05:10Z: test-only fix in `tests/test_frozen.py` (compare the three frozen LLM keys; frozen.json also
   carries an isolation note). Gate semantics clarified in `splits.load_test_release`: freeze-v1 must be HEAD or an
   ancestor of HEAD, because PLAN B10's unlock commit necessarily follows the tag. No protocol value changed.
+- 2026-11-24 05:50Z: seed 5 O and T ran on the owner's workstation from commits 52167d2 and 07f232d, made just
+  before the freeze tag; between those commits and freeze-v1 only the LLM loop, NFS polling and tests changed
+  (`git diff 07f232d freeze-v1 -- src/lsm_conference/{evaluate,simulator,reservoir,baselines}.py` is empty).
+  Searches C, R and H for seed 5 run on the same workstation from post-freeze commits.
