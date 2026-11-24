@@ -35,6 +35,7 @@ for ((i = 0; i < BUDGET; i++)); do
     echo "codex launch failed (attempt $launch): $(tail -1 "$D/stderr.txt")"; sleep 60
   done
   for attempt in 1 2 3 4 5 6; do   # usage limit: resume the same thread after a wait (pilot practice)
+    [ -f "$D/patch.json" ] && break   # the turn produced its patch; old error lines in events.jsonl must not re-trigger
     grep -qi -E "usage limit|rate limit" "$D/events.jsonl" "$D/stderr.txt" || break
     sleep 1800
     THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
