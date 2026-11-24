@@ -148,7 +148,11 @@ Phase A reads only existing files. It runs no new search, opens no confirmation 
 
 ### Task A2: Post-hoc representation analysis on development data
 
-**Purpose:** test whether the liquid adds usable information over raw input, and whether A2 changed that. Use **search-train only** (682 recordings, 15 subjects) with 5-fold subject-grouped CV, so neither the selection set nor the confirmation set is reused.
+**Purpose:** decide between two explanations for the weak liquid.
+- **(a) Compression:** the liquid lost information that distinguishes gestures.
+- **(b) Readout limit:** the information is still there, but ridge cannot use it, because there are 682 training rows against 160,000 features or because the classes are not linearly separable.
+
+Ridge already saw every recorded neuron-window feature, so neuron sampling is not tested here. Use **search-train only** (682 recordings, 15 subjects) with 5-fold subject-grouped CV, so neither the selection set nor the confirmation set is reused.
 
 **Inputs:**
 - A0: `results/dvsgesture-wsp-25081ca8fc85c105/input-frames.npz`. Keys `frames (869,16,2048)`, `labels`, `train (682,)`, `selection`.
@@ -159,27 +163,49 @@ Phase A reads only existing files. It runs no new search, opens no confirmation 
   - If they don't match after one retry, report A2 as "not reproduced" in A4 and continue with A0 and A1.
 - Subject IDs: `group_folds` from `lsm_conference.folds` needs the subject per row. Take it from the same manifests the pilot used, via the `side_studies/dvsgesture_wsp/data.py` `discover` order.
 
-**Files:** create `src/lsm_conference/geometry.py`, `scripts/pilot_representation.py`, `tests/test_geometry.py`.
+**Files:** create `src/lsm_conference/geometry.py`, `src/lsm_conference/probes.py`, `scripts/pilot_representation.py`, `tests/test_geometry.py`, `tests/test_probes.py`.
+
+**Feature layout:** confirm the column order of the `(869, 160000)` features (neurons × windows × views) from `side_studies/dvsgesture_wsp/harness.py` `measured_features` before reshaping. Record it in the output.
 
 **Interfaces:**
 - `participation_ratio(x: np.ndarray) -> float | None` for `x (m, d)`. Centre the data. PR = (Σλ)² / Σλ². Return `None` if total variance is 0.
 - `effective_rank(x) -> float | None`: exp(−Σ p log p), with p = λ / Σλ.
 - `scatter_ratio(x, y) -> float | None`: trace(S_between) / trace(S_within).
-- `matched_width_curve(x, y, groups, widths, n_subsets, seed, lambdas) -> list[dict]`. Gives grouped-CV ridge accuracy for random feature subsets and for train-fitted PCA at each width.
+- `grouped_cv(fit_predict, x, y, groups, folds) -> float`. It returns recording-level accuracy, with every transform fitted on the fitting rows only.
+- `ridge_fp(lambdas)`, `knn_fp(k)` and `rbf_kernel_ridge_fp(lambdas, gammas)` return `fit_predict` callables. Each selects its hyperparameters by inner subject-grouped CV.
+- `pca_fp(k, inner)` wraps an inner `fit_predict` after train-fitted PCA to k components.
+- `reconstruction_r2(x_liquid, target, groups, folds, lambdas) -> float`. It gives held-out R² for multi-output ridge from liquid features to the target.
+
+**Probes.** All are run for A1 and A2. They are post hoc, so the agent reports their numbers without choosing anything from them.
+
+| ID | Comparison | Supports (a) | Supports (b) |
+|---|---|---|---|
+| P1 | Ridge accuracy on input alone, and on input + liquid concatenated (each block standardized) | Input + liquid ≈ input | Input + liquid > input |
+| P2 | `reconstruction_r2` from liquid to the out-of-fold ridge class scores of the input A0 | Low held-out R² | High R² |
+| P3 | k-nearest-neighbour and RBF kernel ridge against linear ridge, on the same features, for input and liquid | No nonlinear gain for the liquid | Nonlinear gain for the liquid larger than for the input |
+| P4 | Accuracy against PCA width k ∈ {16, 32, 64, 128, 256, 512} (≤ 681), and against the number of training subjects {5, 8, 11, 12} | Flat in both | Peak at small k, or still rising with more subjects |
+| P5 | 4 windows summed into 1, against 4 windows | (temporal information is lost by pooling) | Reported as a separate aggregation effect |
+
+**Interpretation rule:** report which pattern each probe shows. Claim compression only if P1 and P2 both point to (a). Claim a readout limit only if P1 shows a gain and at least one of P3 or P4 points to (b). Otherwise report the result as unresolved. PR, effective rank and scatter ratio are descriptive only.
 
 **Tests:**
 - PR of `x = diag-scaled Gaussian` with equal variances in 10 dimensions is ≈ 10 (within 0.5, m = 5,000).
 - PR with one dominant direction is ≈ 1.
 - A constant matrix gives `None`.
 - Effective rank equals PR when the eigenvalues are equal.
-- PCA inside `matched_width_curve` is fitted on fitting rows only. Changing a held-out row leaves the fitted components unchanged.
+- `grouped_cv` with `pca_fp` fits PCA on fitting rows only: changing a held-out row leaves the fitted components unchanged.
+- On synthetic XOR data, `knn_fp` scores ≥ 0.9 and `ridge_fp` ≤ 0.6.
+- `reconstruction_r2` ≈ 1 when the target is a linear map of x, and ≈ 0 for an independent target.
+- No two folds share a subject.
 
-**Run:** widths {64, 128, 256, 512, 1024, 2048} capped at min(m−1, d); 10 random subsets; λ grid = `side_studies/dvsgesture_wsp/harness.py` `LAMBDAS`. Both raw and standardized features, labelled.
+**Run:** λ grid = `side_studies/dvsgesture_wsp/harness.py` `LAMBDAS`; k ∈ {1, 5, 15}; γ ∈ {0.1, 1, 10} / d (UNVERIFIED); subject-count subsets use 5 random draws each, seed 20261124.
 
-**Output:** `paper/pilot/representation.csv` and `paper/pilot/representation.md`. The markdown gives PR, effective rank and scatter ratio for A0, A1 and A2, plus the matched-width table. Every number is labelled `derived, post hoc, search-train CV`.
+**Output:** `paper/pilot/representation.csv` and `paper/pilot/representation.md`. The markdown gives the P1–P5 table with the pattern shown for each probe, the verdict from the interpretation rule, and PR, effective rank and scatter ratio for A0, A1 and A2. Every number is labelled `derived, post hoc, search-train CV`.
+
+**Size claims:** this pilot has one size (10,000 neurons). Any claim that compression depends on size belongs to F2, with matched in-degree, matched training subjects and matched PCA widths.
 
 **Done when:** the tests pass and both outputs exist with all three representations, or with A2 explicitly marked not reproduced.
-**Commit:** `Add post-hoc representation analysis of pilot features`
+**Commit:** `Add post-hoc compression and readout-limit probes on pilot features`
 
 ### Task A3: Paper figures
 
@@ -188,7 +214,7 @@ Phase A reads only existing files. It runs no new search, opens no confirmation 
 Four figures, saved as PDF and PNG in `paper/pilot/figures/`, all made from A1/A2 CSVs only:
 1. `trajectory.pdf`: selection accuracy against evaluation index for A1 and A2. Kept A2 steps are labelled with their change (for example "input ×1.5", "τ_m 7.5 → 6 ms"). Rejected steps are hollow markers.
 2. `confirmation.pdf`: confirmation accuracy per arm with Wilson bars, plus per-subject dots joined across arms.
-3. `width_curve.pdf`: accuracy against matched width for A0, A1 and A2 (random subsets as mean ± sd; PCA as a line).
+3. `probes.pdf`: P1–P4 accuracies for A0, A1 and A2, with PCA-width and subject-count curves as lines.
 4. `spectrum.pdf`: normalized eigenvalue spectra for A0, A1 and A2.
 
 Use one colour per arm across all figures. Axis labels carry units. The figures are single-column width (3.5 in).
@@ -494,7 +520,7 @@ Each arm's selected matrix is its incumbent with the highest `cv_accuracy`, ties
 **Files:** create `src/lsm_conference/dynamics.py`, `tests/test_dynamics.py`, `scripts/run_diagnostics.py`. Reuse `geometry.py` from A2.
 
 Run on the development data for O, T and the selected L and C matrices of every seed. None of these results feed back into selection.
-- **E3:** PR, effective rank, scatter ratio, and the matched-width curves (A2 settings) for input-only, O, T, L and C. Add a time-resolved readout with 16 windows against the pooled 4-window readout.
+- **E3:** PR, effective rank, scatter ratio, and the A2 probes P1–P5 for input-only, O, T, L and C. Add a time-resolved readout with 16 windows against the pooled 4-window readout.
 - **E4:**
   - **Rates:** E/I firing rates, silent fraction, and Pearson neuron correlation in 10 ms bins.
   - **Reliability under jitter:** Gaussian input-time jitter, σ = 1 ms (UNVERIFIED), 2 repeats on 50 development recordings. Report R = Cov_j / mean Var_j, with constant features counted separately.
