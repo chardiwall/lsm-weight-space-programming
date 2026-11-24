@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T04:21Z",
+ "updated": "2026-11-24T04:25Z",
  "phase": "B",
- "now": "Phase A complete. T seed 1 running (25-point gain grid). Next: real 2-evaluation Codex dry run (B7) on T seed 1, then freeze (B8) and launch C/R/H/L.",
+ "now": "T seed 1 running (5/25 grid points, ~93 s each). Queued jobs held so the Codex dry run (Slurm 4806, 2 evaluations) starts next. Setting up local GPU runs: isolated venv with CUDA JAX + 2.4 GB data download in progress.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 0.37,
  "gpu_hours_cap": 300,
@@ -102,22 +102,22 @@
    "id": "B10",
    "phase": "B",
    "name": "Single test unlock",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "scripts/run_test.py written; refuses before unlock (tested). Runs after B9"
   },
   {
    "id": "B11",
    "phase": "B",
    "name": "Analysis and verdict",
    "status": "doing",
-   "note": "analysis.py (paired diff, hierarchical bootstrap, Holm, verdict) + tests done"
+   "note": "analysis.py + scripts/analyze.py tested on synthetic predictions"
   },
   {
    "id": "B12",
    "phase": "B",
    "name": "Representation and dynamics",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "dynamics.py + scripts/run_dynamics.py, dry run passes. Runs after B9"
   }
  ],
  "log": [
@@ -172,11 +172,15 @@
   {
    "time": "2026-11-24T04:21Z",
    "text": "Phase A done: A3 figures and A4 FACTS.md; related work verified by web search and recorded in research_notes/conference-related-work-2026-11-24.md."
+  },
+  {
+   "time": "2026-11-24T04:25Z",
+   "text": "Wrote B10 test scoring (gated), B11 analysis script, B12 dynamics runner; all dry-run tested. Freeze script ready."
   }
  ],
  "jobs": [
-  "4794 conf-O1 running (spark-91d0)",
-  "4795-4803 O/T seeds 1-5 queued",
-  "4804 input-only queued"
+  "4795 conf-T1 running (spark-91d0), 5/25",
+  "4806 conf-Ldry (Codex dry run) next",
+  "4796-4804 O/T seeds 2-5 + input: held until dry run starts"
  ]
 }
