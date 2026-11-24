@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T03:43Z",
+ "updated": "2026-11-24T03:58Z",
  "phase": "A",
- "now": "B2: porting the BrainPy simulator and writing the 500-neuron reservoir generator (test first). A2 job 4777 running on spark-91d0.",
+ "now": "Cluster infra fix: compute nodes read /home over Wi-Fi at ~0.4 MB/s, which stalled jobs 4777/4778 (cancelled). Jobs now stage venv+data to node-local disk over the wired link (1.07 GB/s). Resubmitted smoke 4779 and A2 4780.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 0,
  "gpu_hours_cap": 300,
@@ -47,21 +47,21 @@
    "phase": "B",
    "name": "Simulator port and reservoir generator",
    "status": "doing",
-   "note": "Porting lif/simulator; writing reservoir generator tests"
+   "note": "Code + 9 tests pass (Eq.6 to 1e-10, delay, refractory, signs, replay). GPU smoke 4779 pending"
   },
   {
    "id": "B3",
    "phase": "B",
    "name": "Folds, sealed test, exposure audit",
-   "status": "todo",
-   "note": ""
+   "status": "done",
+   "note": "1077 recordings / 23 subjects, 5 subject folds (splits.json sha 0f10fe95...). Test sealed. Audit: no lineage exposure; sibling project copy disclosed"
   },
   {
    "id": "B4",
    "phase": "B",
    "name": "Shared evaluator",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "evaluate.py + tests pass (silent=chance, held-out rows inert, separable >=0.95). Dev cache next"
   },
   {
    "id": "B5",
@@ -140,9 +140,18 @@
   {
    "time": "2026-11-24T03:43Z",
    "text": "B1 complete: protocol/source-manifest.md + reservoir.json from Maass 2002 Appendix B; all fallback values replaced by source values."
+  },
+  {
+   "time": "2026-11-24T03:58Z",
+   "text": "Found that spark-91d0/2c1b mount /home via Wi-Fi (RTT 120-370 ms); A2 4777 and smoke 4778 blocked in NFS reads and were cancelled. Added slurm/stage.sh: read-only HTTP server on c3d8 bound to the private wired link, SHA-256 manifest, node-local copies under /var/tmp. spark-c3d8's GPU is held by another user's job."
+  },
+  {
+   "time": "2026-11-24T03:58Z",
+   "text": "B3 done: protocol/splits.json, exposure-audit.md. B4 evaluator implemented with tests."
   }
  ],
  "jobs": [
-  "4777 conf-a2 (CPU, spark-91d0): A2 probes on pilot features"
+  "4779 conf-smoke (GPU): simulator GPU vs CPU, 8 recordings",
+  "4780 conf-a2 (CPU): A2 probes on pilot features"
  ]
 }
