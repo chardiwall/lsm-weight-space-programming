@@ -33,6 +33,7 @@ li.task{display:grid;grid-template-columns:44px 1fr auto;gap:10px;padding:7px 4p
   <header><h1>Reservoir study progress</h1><div class="meta" id="meta">Loading…</div></header>
   <section class="now"><h2>Agent is doing now</h2><div id="now"></div></section>
   <section class="bars" id="bars"></section>
+  <section><h2>Running jobs</h2><ul id="jobs"></ul></section>
   <section><h2>Plan changes</h2><ul id="changes"></ul></section>
   <section><h2>Tasks</h2><ul id="tasks"></ul></section>
   <section class="log"><h2>Recent log</h2><ul id="log"></ul></section>
@@ -47,12 +48,13 @@ fetch("progress.json",{cache:"no-store"}).then(r=>r.json()).then(p=>{
   for(const ph of ["A","B"]){const t=p.tasks.filter(x=>x.phase===ph),d=t.filter(x=>x.status==="done").length;
     const b=el("div","bar");b.append(el("span",null,"Phase "+ph));const tr=el("div","track"),f=el("div","fill");f.style.width=(100*d/t.length)+"%";tr.append(f);b.append(tr,el("span","num",`${d}/${t.length}`));bars.append(b)}
   const g=el("div","bar");g.append(el("span",null,"GPU hours"));const tr=el("div","track"),f=el("div","fill");f.style.width=Math.min(100,100*p.gpu_hours_used/p.gpu_hours_cap)+"%";f.style.background="var(--accent)";tr.append(f);g.append(tr,el("span","num",`${p.gpu_hours_used}/${p.gpu_hours_cap}`));bars.append(g);
+  const jb=document.getElementById("jobs");const js=p.jobs||[];if(!js.length)jb.append(el("li",null,"No jobs running."));else js.forEach(j=>jb.append(el("li","note",j)));
   const ch=document.getElementById("changes");
   if(!p.plan_changes.length)ch.append(el("li",null,"None. The agent is following PLAN.md as written."));
   else p.plan_changes.forEach(c=>ch.append(el("li","warn",c)));
   const ul=document.getElementById("tasks");
   p.tasks.forEach(t=>{const li=el("li","task");li.append(el("span","id",t.id));const n=el("span",null,t.name);if(t.note)n.append(el("span","note",t.note));li.append(n,el("span","pill "+t.status,label[t.status]||t.status));ul.append(li)});
   const lg=document.getElementById("log");
-  p.log.slice(-10).reverse().forEach(e=>{const li=el("li");li.append(el("time",null,e.time),el("span",null,e.text));lg.append(li)});
+  p.log.slice(-30).reverse().forEach(e=>{const li=el("li");li.append(el("time",null,e.time),el("span",null,e.text));lg.append(li)});
 }).catch(()=>{document.getElementById("meta").textContent="Could not load progress.json."});
 </script>
