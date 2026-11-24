@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T04:16Z",
- "phase": "A",
- "now": "Running O then T (25-point gain grid) for seeds 1-5 on spark-91d0. Fixed a dev-cache loader bug that re-read 2.5 GB per clip. Next: Codex dry run (B7) when T seed 1 finishes, then cost pilot + freeze (B8).",
+ "updated": "2026-11-24T04:21Z",
+ "phase": "B",
+ "now": "Phase A complete. T seed 1 running (25-point gain grid). Next: real 2-evaluation Codex dry run (B7) on T seed 1, then freeze (B8) and launch C/R/H/L.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 0.37,
  "gpu_hours_cap": 300,
@@ -25,15 +25,15 @@
    "id": "A3",
    "phase": "A",
    "name": "Paper figures",
-   "status": "todo",
-   "note": ""
+   "status": "done",
+   "note": "4 figures (PDF+PNG, 3.5 in) in paper/pilot/figures; palette validated"
   },
   {
    "id": "A4",
    "phase": "A",
    "name": "Fact sheet for the manuscript",
-   "status": "todo",
-   "note": ""
+   "status": "done",
+   "note": "paper/pilot/FACTS.md: 14 sourced claims, limitations, Phase B summary, 6 verified related-work links"
   },
   {
    "id": "B1",
@@ -88,8 +88,8 @@
    "id": "B8",
    "phase": "B",
    "name": "Cost pilot and freeze",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "cost rule coded: O1 measured 83 s/eval -> t~0.023 GPU-h -> B=50, S=5 (P~57 GPU-h, derived). Freeze after Codex dry run"
   },
   {
    "id": "B9",
@@ -109,8 +109,8 @@
    "id": "B11",
    "phase": "B",
    "name": "Analysis and verdict",
-   "status": "todo",
-   "note": ""
+   "status": "doing",
+   "note": "analysis.py (paired diff, hierarchical bootstrap, Holm, verdict) + tests done"
   },
   {
    "id": "B12",
@@ -164,6 +164,14 @@
   {
    "time": "2026-11-24T04:16Z",
    "text": "O1 4783 cancelled: load_dev re-read the whole npz member per clip (1.6 TB read). Fixed with a RED/GREEN test; resubmitted all O/T jobs."
+  },
+  {
+   "time": "2026-11-24T04:21Z",
+   "text": "O seed 1 (Slurm 4794): CV accuracy 60.5% (measured), g_in calibrated 1.0 -> 0.25 (median E 20 Hz), 83 s per evaluation."
+  },
+  {
+   "time": "2026-11-24T04:21Z",
+   "text": "Phase A done: A3 figures and A4 FACTS.md; related work verified by web search and recorded in research_notes/conference-related-work-2026-11-24.md."
   }
  ],
  "jobs": [
