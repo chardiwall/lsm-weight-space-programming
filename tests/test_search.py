@@ -60,3 +60,26 @@ def test_class_cma_ledger_has_exactly_b_rows_and_class_ops(tmp_path):
     assert len(r) == 11 and all(len(x['patch']['ops']) == 4 for x in r)
     assert all(.5 <= op['mult'] <= 2 for x in r for op in x['patch']['ops'])
     assert sel['cv_accuracy'] == max(x['cv_accuracy'] for x in r)
+
+
+def test_resume_replays_ledger_without_rescoring(tmp_path):
+    g, e = setup(); accs = [.5, .45, .6, .55, .7, .52]
+    def propose(i, cum, hist):
+        assert len(hist) == i
+        return {'ops': [{'select': {'class_pair': 'EE' if i % 2 else 'EI'}, 'mult': 1.05}]} if i != 3 else \
+            {'ops': [{'select': {'edge_ids': [10 ** 9]}, 'mult': 1.2}]}
+    full = Ledger(tmp_path / 'full.jsonl', 'L', 1)
+    seen_full = []
+    run_patch_arm(lambda i, c, h: seen_full.append(c.copy()) or propose(i, c, h), True, 6,
+                  lambda cum, it=iter(accs): ev(next(it)), full, e, g.excitatory, .4)
+    part = Ledger(tmp_path / 'part.jsonl', 'L', 1); it = iter(accs)
+    run_patch_arm(propose, True, 4, lambda cum: ev(next(it)), part, e, g.excitatory, .4)
+    seen, scored = [], []
+    best = run_patch_arm(lambda i, c, h: seen.append((i, c.copy())) or propose(i, c, h), True, 6,
+                         lambda cum: scored.append(1) or ev(next(it)),
+                         part, e, g.excitatory, .4, done=rows(tmp_path / 'part.jsonl'))
+    assert [i for i, _ in seen] == [4, 5] and len(scored) == 2
+    assert all(np.array_equal(c, seen_full[i]) for i, c in seen)
+    strip = lambda r: {k: v for k, v in r.items() if k not in ('wall_s',)}
+    assert [strip(r) for r in rows(tmp_path / 'part.jsonl')] == [strip(r) for r in rows(tmp_path / 'full.jsonl')]
+    assert best['index'] == 5 and best['cv_accuracy'] == .7   # i=3 invalid consumes no score

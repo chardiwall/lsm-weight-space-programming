@@ -48,19 +48,27 @@ def _evaluate(index, patch, base, score, ledger, edges, exc, kept_rule):
     return cum, ev.cv_accuracy
 
 
-def run_patch_arm(propose, keep_if_better, budget, score, ledger, edges, exc, start_acc):
-    """propose(index, incumbent_cum, history) -> patch. keep_if_better: patch the incumbent (H, L), else T (R)."""
+def run_patch_arm(propose, keep_if_better, budget, score, ledger, edges, exc, start_acc, done=()):
+    """propose(index, incumbent_cum, history) -> patch. keep_if_better: patch the incumbent (H, L), else T (R).
+    done: ledger rows of an interrupted run; they are replayed (patch re-applied, accuracy read back, nothing rescored)
+    and the run continues at len(done). Only sound when propose is stateless across turns (L), not for rng arms."""
     ones = np.ones(len(edges)); incumbent, inc_acc = ones, start_acc
     best = {'index': -1, 'cv_accuracy': start_acc, 'cum': ones}; history = []
     for i in range(budget):
-        try:
-            patch = propose(i, incumbent, history)
-        except Exception as e:
-            ledger.append(index=i, patch=None, status='invalid', reason=f'no proposal: {e!r}', cv_accuracy=None, kept=False)
-            history.append((None, None)); continue
         base = incumbent if keep_if_better else ones
-        cum, acc = _evaluate(i, patch, base, score, ledger, edges, exc, lambda a: a > inc_acc)
-        history.append((patch, acc))
+        if i < len(done):
+            r = done[i]; assert r['index'] == i, (r['index'], i)
+            patch, acc = r['patch'], r['cv_accuracy']
+            cum = apply_patch(base, patch, edges, exc)[0] if acc is not None else None
+            history.append((patch, acc))
+        else:
+            try:
+                patch = propose(i, incumbent, history)
+            except Exception as e:
+                ledger.append(index=i, patch=None, status='invalid', reason=f'no proposal: {e!r}', cv_accuracy=None, kept=False)
+                history.append((None, None)); continue
+            cum, acc = _evaluate(i, patch, base, score, ledger, edges, exc, lambda a: a > inc_acc)
+            history.append((patch, acc))
         if acc is None:
             continue
         if keep_if_better and acc > inc_acc:

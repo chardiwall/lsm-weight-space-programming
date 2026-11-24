@@ -8,7 +8,9 @@ SEED=${1:?seed}; BUDGET=${2:?budget}; SUB=${3:-runs}
 MODEL=gpt-6-astra                    # full id; bare "astra" misresolves (openai/codex#46410, per pilot)
 EFFORT=high                          # owner decision 24 Nov 2026
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-REMOTE=/home/chardiwall/programs/lsm-search/results/conference/$SUB/$SEED/L/work
+REMOTE=${LLM_REMOTE:-/home/chardiwall/programs/lsm-search/results/conference/$SUB/$SEED/L/work}
+HOST=${LLM_HOST-nvidia-dgx}          # LLM_HOST= (empty) when the evaluating job runs on this machine (no sshd needed)
+if [ -n "$HOST" ]; then RSH=(ssh "$HOST"); CP=(scp -q); R="$HOST:"; else RSH=(); CP=(cp); R=; fi
 # Work dirs live outside any project tree so no AGENTS.md is inherited; the user Codex config, rules, MCP servers and
 # hooks are ignored (measured 2026-11-24: 162k -> 20k input tokens, "no AGENTS.md or project instructions").
 LOCAL=$(realpath -m "${LLM_LOCAL:-$HOME/.cache/lsm-conf-llm/$SUB/$SEED/L/work}")   # Codex needs a normalized path
@@ -18,10 +20,10 @@ mkdir -p "$LOCAL"
 for ((i = 0; i < BUDGET; i++)); do
   K=$(printf %03d "$i"); D=$LOCAL/turn-$K
   [ -f "$D/uploaded" ] && continue
-  until ssh nvidia-dgx test -f "$REMOTE/turn-$K/request"; do sleep 30; done
+  until "${RSH[@]}" test -f "$REMOTE/turn-$K/request"; do sleep 30; done
   mkdir -p "$D"
   for f in PROMPT.md ledger.jsonl graph.npz; do   # one file per scp: remote brace expansion is not portable
-    until scp -q nvidia-dgx:"$REMOTE/turn-$K/$f" "$D/"; do sleep 30; done
+    until "${CP[@]}" "$R$REMOTE/turn-$K/$f" "$D/"; do sleep 30; done
   done
   (cd "$D" && python3 -m lsm_conference.inspect graph.npz summary > inspect-summary.txt) || exit 1
   rm -f "$D/patch.json"
@@ -44,10 +46,10 @@ for ((i = 0; i < BUDGET; i++)); do
        --json -o "$D/last-message.md" "Continue: write patch.json as PROMPT.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done
   if [ -f "$D/patch.json" ]; then
-    scp -q "$D/patch.json" nvidia-dgx:"$REMOTE/turn-$K/patch.json.tmp" && ssh nvidia-dgx mv "$REMOTE/turn-$K/patch.json.tmp" "$REMOTE/turn-$K/patch.json"
+    "${CP[@]}" "$D/patch.json" "$R$REMOTE/turn-$K/patch.json.tmp" && "${RSH[@]}" mv "$REMOTE/turn-$K/patch.json.tmp" "$REMOTE/turn-$K/patch.json"
   else
-    ssh nvidia-dgx touch "$REMOTE/turn-$K/nopatch"
+    "${RSH[@]}" touch "$REMOTE/turn-$K/nopatch"
   fi
-  scp -q "$D/events.jsonl" "$D/last-message.md" "$D/launch.json" nvidia-dgx:"$REMOTE/turn-$K/" 2>/dev/null
+  "${CP[@]}" "$D/events.jsonl" "$D/last-message.md" "$D/launch.json" "$R$REMOTE/turn-$K/" 2>/dev/null
   touch "$D/uploaded"; echo "seed $SEED turn $K done $(date -u +%FT%TZ) patch=$([ -f "$D/patch.json" ] && echo yes || echo no)"
 done

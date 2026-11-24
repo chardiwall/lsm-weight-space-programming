@@ -77,6 +77,7 @@ def main(argv=None):
     ap.add_argument('--train-root', required=True)
     ap.add_argument('--spec', default='protocol/reservoir.json')
     ap.add_argument('--splits', default='protocol/splits.json')
+    ap.add_argument('--resume', action='store_true', help='L only: replay the existing ledger and continue (node failure)')
     a = ap.parse_args(argv)
     data, rates = dev(a.local, a.train_root)
     expected = json.loads(Path(a.splits).read_text())['sha256']
@@ -110,7 +111,8 @@ def main(argv=None):
     if a.arm == 'L':
         pos = positions_and_types(spec)[0]
         propose = llm_proposer(arm_dir, led, tg, edges, pos, a.budget, t['cv_accuracy'], a.llm_timeout_s)
-        best = run_patch_arm(propose, True, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy'])
+        done = [json.loads(l) for l in open(led.path)] if a.resume else ()
+        best = run_patch_arm(propose, True, a.budget, patched, led, edges, tg.excitatory, t['cv_accuracy'], done=done)
         np.save(arm_dir / 'selected_cum.npy', best.pop('cum'))
         write(arm_dir / 'selected.json', best | {'budget': a.budget, 'start': 'T', 'start_cv_accuracy': t['cv_accuracy']})
         return
