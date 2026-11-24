@@ -34,8 +34,9 @@ def save_dev(path, data, rates):
 
 
 def load_dev(path):
-    z = np.load(path); shape = tuple(z['shape']); ends = np.cumsum(z['nnz']); starts = ends - z['nnz']
-    clips = [csr_matrix((z['values'][a:b], z['indices'][a:b], p), shape=shape)
-             for a, b, p in zip(starts, ends, z['indptr'])]
+    z = dict(np.load(path))  # materialise once: indexing an NpzFile re-reads the whole member on every access
+    shape = tuple(z['shape']); values, indices = z['values'], z['indices']
+    ends = np.cumsum(z['nnz']); starts = ends - z['nnz']
+    clips = [csr_matrix((values[a:b], indices[a:b], p), shape=shape) for a, b, p in zip(starts, ends, z['indptr'])]
     data = DevData(clips, z['durations_ms'].tolist(), z['labels'], z['subjects'], int(z['views']))
     return data, z['rates']

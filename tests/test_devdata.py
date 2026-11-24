@@ -26,3 +26,13 @@ def test_roundtrip_preserves_clips_and_rates(tmp_path):
     # rates = delivered counts / view seconds over all recordings (label-free, Hz)
     total = sum(np.asarray(c.sum(0)).ravel() for c in data.clips)
     np.testing.assert_allclose(rates, total / (np.sum(data.durations_ms) * .001))
+
+
+def test_load_reads_each_member_once(tmp_path, monkeypatch):
+    import numpy.lib.npyio as npyio
+    data, rates = build_dev(write_tree(tmp_path / 'ibmGestureTrain'))
+    save_dev(tmp_path / 'dev.npz', data, rates)
+    reads = []; real = npyio.NpzFile.__getitem__
+    monkeypatch.setattr(npyio.NpzFile, '__getitem__', lambda self, k: reads.append(k) or real(self, k))
+    load_dev(tmp_path / 'dev.npz')
+    assert max(reads.count(k) for k in set(reads)) == 1
