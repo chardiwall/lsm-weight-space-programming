@@ -62,11 +62,9 @@ def load(results, train_root):
     return x, labels[train], subjects[train]
 
 
-def block(x):
-    """z-score each column on all rows, then scale the block to unit total variance (each block weighs the same).
-    Used only inside P1 concatenation; the probes' own fit-only scaler is applied afterwards."""
-    x = np.asarray(x, np.float64); sd = x.std(0)
-    return (x - x.mean(0)) / np.where(sd > 1e-8, sd, 1.) / np.sqrt(x.shape[1])
+def block_weights(*dims):
+    """Each block gets total weight 1 after the fit-only z-score: column weight 1/sqrt(d_block)."""
+    return np.concatenate([np.full(d, d ** -.5) for d in dims])
 
 
 def subject_curve(x, y, g, folds, n_subjects, rng):
@@ -101,8 +99,8 @@ def run(results, train_root, out):
         log(probe='P3', features=k, **v)
     summary = {}
     for k in ('A1', 'A2'):
-        both = np.hstack([block(x['A0']), block(x[k])])
-        p1 = cv(ridge_fp(LAMBDAS), both); log(probe='P1', features=f'A0+{k}', ridge=p1, input_only=base['A0']['ridge'])
+        both = np.hstack([x['A0'], np.asarray(x[k])])
+        p1 = cv(ridge_fp(LAMBDAS, block_weights(x['A0'].shape[1], x[k].shape[1])), both); log(probe='P1', features=f'A0+{k}', ridge=p1, input_only=base['A0']['ridge'])
         p2 = reconstruction_r2(x[k], scores, g, folds, LAMBDAS); log(probe='P2', features=k, r2_to_input_scores=p2)
         pca = {w: cv(pca_fp(w, ridge_fp(LAMBDAS)), x[k]) for w in WIDTHS}; log(probe='P4-pca', features=k, **{f'k{w}': a for w, a in pca.items()})
         rng = np.random.default_rng(SEED)

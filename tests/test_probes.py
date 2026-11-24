@@ -48,3 +48,14 @@ def test_reconstruction_r2():
     independent = rng.normal(size=(500, 3))
     assert reconstruction_r2(x, linear, g, folds, LAM) == pytest.approx(1, abs=0.02)
     assert reconstruction_r2(x, independent, g, folds, LAM) == pytest.approx(0, abs=0.1)
+
+
+def test_column_weights_survive_fit_scaling():
+    # a zero-weight noise block must be ignored: same predictions as ridge on the signal block alone
+    rng = np.random.default_rng(4); n = 330
+    y = np.arange(n) % 11; g = np.array([f's{i % 6}' for i in range(n)])
+    signal = np.eye(11)[y] + rng.normal(0, .8, (n, 11)); noise = rng.normal(size=(n, 200))
+    x = np.hstack([signal, noise]); w = np.r_[np.ones(11), np.zeros(200)]
+    a = ridge_fp(LAM, w)(x[:220], y[:220], g[:220], x[220:])
+    b = ridge_fp(LAM)(signal[:220], y[:220], g[:220], signal[220:])
+    np.testing.assert_array_equal(a, b)

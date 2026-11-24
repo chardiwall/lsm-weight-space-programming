@@ -28,10 +28,13 @@ def grouped_cv(fit_predict, x, y, groups, folds):
     return correct / sum(len(va) for _, va in folds)
 
 
-def _standard_gram(xf, xh):
-    """Linear Gram of [fit; held] after a fit-only z-score. Returns (G (n+h, n+h), n)."""
+def _standard_gram(xf, xh, weights=None):
+    """Linear Gram of [fit; held] after a fit-only z-score, then optional column weights (d,) (e.g. block
+    weights 1/sqrt(d_block), applied after scaling so the z-score cannot undo them). Returns (G, n)."""
     mu, sd = fit_scaler(np.asarray(xf, np.float64))
     z = (np.vstack([xf, xh]).astype(np.float64) - mu) / sd
+    if weights is not None:
+        z *= weights
     return z @ z.T, len(xf)
 
 
@@ -61,15 +64,15 @@ def _ridge_scorer(lambdas, kernel=lambda g: g):
     return scorer
 
 
-def ridge_scores(xf, yf, gf, xh, lambdas):
-    """Held-row class scores (h, 11) of the z-scored linear ridge, lambda by inner CV."""
-    gram, n = _standard_gram(xf, xh)
+def ridge_scores(xf, yf, gf, xh, lambdas, weights=None):
+    """Held-row class scores (h, 11) of the z-scored (optionally column-weighted) ridge, lambda by inner CV."""
+    gram, n = _standard_gram(xf, xh, weights)
     best = _inner_pick(gram[:n, :n], yf, gf, _ridge_scorer(lambdas), lambdas)
     return _kernel_ridge(gram[:n, :n], np.eye(11)[yf], gram[n:, :n], [lambdas[best]])[0]
 
 
-def ridge_fp(lambdas):
-    return lambda xf, yf, gf, xh: ridge_scores(xf, yf, gf, xh, lambdas).argmax(1)
+def ridge_fp(lambdas, weights=None):
+    return lambda xf, yf, gf, xh: ridge_scores(xf, yf, gf, xh, lambdas, weights).argmax(1)
 
 
 def _sq_dist(gram):

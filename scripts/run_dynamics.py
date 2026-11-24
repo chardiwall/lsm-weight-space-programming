@@ -37,10 +37,10 @@ def probes(x, inp, y, g, folds, windows):
     scores = np.zeros((len(y), 11))
     for tr, va in folds:
         scores[va] = ridge_scores(fin[tr], y[tr], g[tr], fin[va], LAMBDAS)
-    block = lambda m: (m - m.mean(0)) / np.where(m.std(0) > 1e-8, m.std(0), 1.) / np.sqrt(m.shape[1])
+    weights = np.r_[np.full(fin.shape[1], fin.shape[1] ** -.5), np.full(flat.shape[1], flat.shape[1] ** -.5)]
     summed = x.reshape(len(y), x.shape[1], windows, -1).sum(2).reshape(len(y), -1)
     return {'ridge_view_summed': round(100 * np.mean(readout_cv(x, y, g, folds, LAMBDAS) == y), 2),
-            'P1_input': cv(ridge_fp(LAMBDAS), fin), 'P1_input_plus_liquid': cv(ridge_fp(LAMBDAS), np.hstack([block(fin), block(flat)])),
+            'P1_input': cv(ridge_fp(LAMBDAS), fin), 'P1_input_plus_liquid': cv(ridge_fp(LAMBDAS, weights), np.hstack([fin, flat])),
             'P2_r2': reconstruction_r2(flat, scores, g, folds, LAMBDAS),
             'P3_ridge': cv(ridge_fp(LAMBDAS), flat), 'P3_knn': cv(knn_fp((1, 5, 15)), flat),
             'P3_rbf': cv(rbf_kernel_ridge_fp((.1, 1., 10.), LAMBDAS), flat),
