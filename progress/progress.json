@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-24T22:28Z",
+ "updated": "2026-11-25T00:20Z",
  "phase": "B",
- "now": "L runs started: L2/L3/L4 queued on cluster (jobs 4923-4925, behind C/R/H seeds 3,4; all nodes currently held by another user), their Codex loops waiting on the laptop. Laptop: R2 (32/50) -> L5 -> H2.",
+ "now": "DGX login node spark-c3d8 offline on Tailscale since ~23:40Z; cluster jobs (C/R/H 3-4, L 2-4) still queued there. Laptop: R2 done 23:31Z, L seed 5 at turn 12/50.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -244,6 +244,14 @@
   {
    "time": "2026-11-24T22:28Z",
    "text": "Submitted L seeds 2-4 (jobs 4923-4925, snapshot 76e8a69789a03003); L seed 5 runs on the laptop after R2."
+  },
+  {
+   "time": "2026-11-25T00:20Z",
+   "text": "R seed 2 finished 23:31Z; L seed 5 started on laptop 23:31Z."
+  },
+  {
+   "time": "2026-11-25T00:20Z",
+   "text": "spark-c3d8 went offline (Tailscale last seen ~23:40Z, no ping). Codex loops for seeds 2-4 keep retrying."
   }
  ],
  "jobs": [
