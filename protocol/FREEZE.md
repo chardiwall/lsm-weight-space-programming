@@ -18,3 +18,8 @@ project AGENTS.md files; the prompt (hash in frozen.json) did not change.
   before the freeze tag; between those commits and freeze-v1 only the LLM loop, NFS polling and tests changed
   (`git diff 07f232d freeze-v1 -- src/lsm_conference/{evaluate,simulator,reservoir,baselines}.py` is empty).
   Searches C, R and H for seed 5 run on the same workstation from post-freeze commits.
+
+- 2026-11-25: hardened test preflight and B11 input validation. Scoring checks the tagged protocol, cohort,
+  recorded winning weights, complete ledgers and all six candidates for every frozen seed before decoding. The
+  run-root marker records the start of official scoring and blocks repeat scoring. Corrected A2/B12 diagnostics
+  run on development data only. Candidate selection code, scoring hyperparameters and test unlock stay as frozen.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -45,5 +46,18 @@ def test_unlock_needs_freeze_tag_in_history_and_flag(tmp_path):
     with pytest.raises(RuntimeError, match='test release sealed'):
         splits.load_test_release(tmp_path, repo)
     (repo / 'GIT_TAGS').write_text(' freeze-v1')
+    (repo / 'protocol/freeze-v1.json').write_text(json.dumps({'test_unlocked': False}))
+    names = ('GIT_TAGS', 'protocol/frozen.json', 'protocol/freeze-v1.json')
+    (repo / 'SHA256SUMS').write_text(''.join(
+        f'{hashlib.sha256((repo / p).read_bytes()).hexdigest()}  ./{p}\n' for p in names))
     (tmp_path / 'DVSGesture/ibmGestureTest/user24_led').mkdir(parents=True)
     assert splits.load_test_release(tmp_path, repo) == []
+
+
+def test_tag_marker_alone_cannot_unlock_a_snapshot(tmp_path):
+    repo = tmp_path / 'repo'
+    (repo / 'protocol').mkdir(parents=True)
+    (repo / 'protocol/frozen.json').write_text(json.dumps({'test_unlocked': True, 'budget': 50}))
+    (repo / 'GIT_TAGS').write_text('freeze-v1')
+    with pytest.raises(RuntimeError, match='test release sealed'):
+        splits.load_test_release(tmp_path, repo)

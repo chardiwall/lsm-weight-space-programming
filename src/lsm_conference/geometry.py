@@ -37,3 +37,17 @@ def scatter_ratio(x, y):
         xc = x[y == c]; mc = xc.mean(0)
         between += len(xc) * np.sum((mc - mu) ** 2); within += np.sum((xc - mc) ** 2)
     return None if within <= 0 or between + within <= 0 else float(between / within)
+
+
+def class_distances(x, y):
+    """Mean Euclidean distance across distinct recording pairs, grouped by label agreement."""
+    x = np.asarray(x, np.float64)
+    x = x - x.mean(0)
+    y = np.asarray(y)
+    gram = x @ x.T
+    i, j = np.triu_indices(len(x), 1)
+    squared = gram[i, i] + gram[j, j] - 2 * gram[i, j]
+    distance = np.sqrt(np.maximum(squared, 0))
+    within = y[i] == y[j]
+    return {name: float(distance[mask].mean()) if mask.any() else None
+            for name, mask in [('within_class', within), ('between_class', ~within)]}

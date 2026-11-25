@@ -3,7 +3,7 @@
 A fit-predict function has the signature fp(x_fit (n,d), y_fit (n,), g_fit (n,), x_held (h,d)) -> (h,) labels.
 Scalers, PCA bases and hyperparameters are learned from the fitting rows only. Hyperparameters are chosen by
 inner 4-fold subject-grouped CV on the fitting rows (ties to the smaller value). All work goes through
-Gram matrices, so d = 160,000 columns costs one (n+h)x(n+h) product per call.
+Gram matrices keep the ridge solve in sample space, including for 160,000 input features.
 Ridge: normalised penalty n*lambda with an unpenalised intercept (as lsm_conference.ridge), here in kernel form.
 """
 from types import SimpleNamespace
@@ -48,13 +48,23 @@ def _kernel_ridge(k_ff, t_f, k_hf, lambdas):
     return [kh @ (vectors @ (proj / (values[:, None] + n * lam))) + mean for lam in lambdas]
 
 
-def _inner_pick(gram, y, g, scorer, grid):
-    """Pick the grid entry with the best inner-CV accuracy on the fitting block of `gram`."""
-    folds = subject_folds(y, g, INNER_FOLDS, INNER_SEED)
+def _inner_folds(y, g):
+    # Small learning-curve subsets can have fewer class-complete folds.
+    for k in range(min(INNER_FOLDS, len(set(g))), 1, -1):
+        try:
+            return subject_folds(y, g, k, INNER_SEED)
+        except ValueError:
+            continue
+    return []
+
+
+def _inner_pick(x, y, g, scorer, grid, weights=None, pca_width=None):
     score = np.zeros(len(grid))
-    for tr, va in folds:
-        score += [np.sum(p == y[va]) for p in scorer(gram, tr, va, y[tr])]
-    return int(np.argmax(score))  # argmax returns the first (smallest) of ties
+    for tr, va in _inner_folds(y, g):
+        gram, n = _probe_gram(x[tr], x[va], weights, pca_width)
+        fit, held = np.arange(n), np.arange(n, len(gram))
+        score += [np.sum(p == y[va]) for p in scorer(gram, fit, held, y[tr])]
+    return int(np.argmax(score))
 
 
 def _ridge_scorer(lambdas, kernel=lambda g: g):
@@ -64,15 +74,15 @@ def _ridge_scorer(lambdas, kernel=lambda g: g):
     return scorer
 
 
-def ridge_scores(xf, yf, gf, xh, lambdas, weights=None):
+def ridge_scores(xf, yf, gf, xh, lambdas, weights=None, *, pca_width=None):
     """Held-row class scores (h, 11) of the z-scored (optionally column-weighted) ridge, lambda by inner CV."""
-    gram, n = _standard_gram(xf, xh, weights)
-    best = _inner_pick(gram[:n, :n], yf, gf, _ridge_scorer(lambdas), lambdas)
+    best = _inner_pick(xf, yf, gf, _ridge_scorer(lambdas), lambdas, weights, pca_width)
+    gram, n = _probe_gram(xf, xh, weights, pca_width)
     return _kernel_ridge(gram[:n, :n], np.eye(11)[yf], gram[n:, :n], [lambdas[best]])[0]
 
 
-def ridge_fp(lambdas, weights=None):
-    return lambda xf, yf, gf, xh: ridge_scores(xf, yf, gf, xh, lambdas, weights).argmax(1)
+def ridge_fp(lambdas, weights=None, *, pca_width=None):
+    return lambda xf, yf, gf, xh: ridge_scores(xf, yf, gf, xh, lambdas, weights, pca_width=pca_width).argmax(1)
 
 
 def _sq_dist(gram):
@@ -96,7 +106,7 @@ def _knn_scorer(ks):
 def knn_fp(ks):
     def fp(xf, yf, gf, xh):
         gram, n = _standard_gram(xf, xh)
-        best = _inner_pick(gram[:n, :n], yf, gf, _knn_scorer(ks), ks)
+        best = _inner_pick(xf, yf, gf, _knn_scorer(ks), ks)
         return _knn_scorer([ks[best]])(gram, np.arange(n), np.arange(n, len(gram)), yf)[0]
     return fp
 
@@ -113,37 +123,73 @@ def rbf_kernel_ridge_fp(gamma_times_d, lambdas):
         return scorer
     def fp(xf, yf, gf, xh):
         gram, n = _standard_gram(xf, xh); d = np.asarray(xf).shape[1]
-        c, lam = grid[_inner_pick(gram[:n, :n], yf, gf, scorer_for(d), grid)]
+        c, lam = grid[_inner_pick(xf, yf, gf, scorer_for(d), grid)]
         k = np.exp(-c / d * _sq_dist(gram))
         return _kernel_ridge(k[:n, :n], np.eye(11)[yf], k[n:, :n], [lam])[0].argmax(1)
     return fp
 
 
+def _project(xf, xh, width):
+    mu, sd = fit_scaler(np.asarray(xf, np.float64))
+    zf = (xf - mu) / sd
+    zh = (xh - mu) / sd
+    center = zf.mean(0)
+    zf -= center
+    zh -= center
+    values, vectors = np.linalg.eigh(zf @ zf.T)
+    top = np.argsort(values)[::-1][:min(width, len(xf) - 1, xf.shape[1])]
+    scales = np.sqrt(np.clip(values[top], 1e-12, None))
+    basis = vectors[:, top]
+    return basis * scales, (zh @ zf.T) @ basis / scales
+
+
+def _probe_gram(xf, xh, weights, pca_width):
+    if pca_width is not None:
+        xf, xh = _project(xf, xh, pca_width)
+    return _standard_gram(xf, xh, weights)
+
+
 def pca_fp(k, inner):
-    """Project onto the top-k principal components of the z-scored fitting rows, then call inner."""
+    """Wrap a fixed readout; use ridge_fp(..., pca_width=k) for nested ridge tuning."""
     def fp(xf, yf, gf, xh):
-        mu, sd = fit_scaler(np.asarray(xf, np.float64))
-        zf = (np.asarray(xf, np.float64) - mu) / sd; zh = (np.asarray(xh, np.float64) - mu) / sd
-        c = zf.mean(0); zf -= c; zh -= c
-        values, vectors = np.linalg.eigh(zf @ zf.T)
-        top = np.argsort(values)[::-1][:k]; s = np.sqrt(np.clip(values[top], 1e-12, None))
-        u = vectors[:, top]
-        return inner(u * s, yf, gf, (zh @ zf.T) @ u / s)
+        fit, held = _project(xf, xh, k)
+        return inner(fit, yf, gf, held)
     return fp
 
 
-def reconstruction_r2(x, target, groups, folds, lambdas):
-    """Pooled out-of-fold R^2 of a linear ridge map x -> target (n, m); lambda by inner-CV squared error."""
-    target = np.asarray(target, np.float64); pred = np.zeros_like(target)
+def input_score_pairs(x, y, groups, tr, va, lambdas):
+    """Build teacher targets using only subjects in tr. Return targets for tr and va."""
+    folds = _inner_folds(y[tr], groups[tr])
+    if not folds:
+        raise ValueError('input reconstruction requires at least two class-complete fitting groups')
+    fit = np.empty((len(tr), 11))
+    for a, b in folds:
+        fit[b] = ridge_scores(x[tr[a]], y[tr[a]], groups[tr[a]], x[tr[b]], lambdas)
+    return fit, ridge_scores(x[tr], y[tr], groups[tr], x[va], lambdas)
+
+
+def reconstruction_r2(x, target, groups, folds, lambdas, *, labels=None):
+    """Pooled held-out R². Target can supply fold-local fitting and validation scores."""
+    pairs = target if callable(target) else lambda tr, va: (target[tr], target[va])
+    predictions, held_targets = [], []
     for tr, va in folds:
-        gram, n = _standard_gram(x[tr], x[va]); y = np.zeros(n, int)
-        inner = subject_folds(y + np.arange(n) % 2, groups[tr], INNER_FOLDS, INNER_SEED)  # labels unused
+        n = len(tr)
+        y = labels[tr] if labels is not None else np.arange(n) % 2
         err = np.zeros(len(lambdas))
-        for itr, iva in inner:
-            for j, s in enumerate(_kernel_ridge(gram[np.ix_(itr, itr)], target[tr][itr], gram[np.ix_(iva, itr)], lambdas)):
-                err[j] += np.sum((s - target[tr][iva]) ** 2)
+        for a, b in _inner_folds(y, groups[tr]):
+            # One fitting subject cannot generate cross-fitted teacher targets.
+            if callable(target) and len(set(groups[tr[a]])) < 2:
+                continue
+            tf, th = pairs(tr[a], tr[b])
+            gram, k = _standard_gram(x[tr[a]], x[tr[b]])
+            estimates = _kernel_ridge(gram[:k, :k], tf, gram[k:, :k], lambdas)
+            err += [np.sum((estimate - th) ** 2) for estimate in estimates]
+        tf, th = pairs(tr, va)
+        gram, _ = _standard_gram(x[tr], x[va])
         best = lambdas[int(np.argmin(err))]
-        pred[va] = _kernel_ridge(gram[:n, :n], target[tr], gram[n:, :n], [best])[0]
-    rows = np.concatenate([va for _, va in folds])
-    resid = np.sum((pred[rows] - target[rows]) ** 2); total = np.sum((target[rows] - target[rows].mean(0)) ** 2)
-    return float(1 - resid / total)
+        predictions.append(_kernel_ridge(gram[:n, :n], tf, gram[n:, :n], [best])[0])
+        held_targets.append(th)
+    actual = np.concatenate(held_targets)
+    resid = np.sum((np.concatenate(predictions) - actual) ** 2)
+    total = np.sum((actual - actual.mean(0)) ** 2)
+    return float(1 - resid / total) if total else None

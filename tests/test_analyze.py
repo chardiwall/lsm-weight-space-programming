@@ -23,3 +23,15 @@ def test_analyze_on_synthetic_predictions(tmp_path):
     d = json.loads((tmp_path / 'a.json').read_text())
     assert d['recordings'] == 60 and d['verdict'] == 'success' and d['primary_L_minus_T']['estimate'] > 10
     assert set(d['secondary']) == {'L-C', 'L-H', 'L-R'}
+
+
+def test_incomplete_predictions_cannot_produce_a_verdict(tmp_path):
+    import pytest
+
+    p = tmp_path / 'pred.csv'
+    p.write_text('recording,subject,label,seed,arm,prediction\n' +
+                 ''.join(f'r,u,0,1,{arm},0\n' for arm in ('O', 'T', 'C', 'L')))
+    out = tmp_path / 'report.json'
+    with pytest.raises(ValueError, match='incomplete'):
+        main(p, out)
+    assert not out.exists()

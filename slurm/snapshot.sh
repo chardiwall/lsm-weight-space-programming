@@ -9,6 +9,11 @@ TAGS=$(git tag --points-at HEAD | tr "\n" " ")
 git merge-base --is-ancestor freeze-v1 HEAD 2>/dev/null && TAGS="$TAGS freeze-v1"   # protocol frozen in history
 DEST=/home/chardiwall/programs/lsm-search/conference/snapshots/$REV
 if ! ssh nvidia-dgx test -d "$DEST"; then
-  git archive HEAD | ssh nvidia-dgx "mkdir -p $DEST.tmp && tar -x -C $DEST.tmp && cd $DEST.tmp && echo \"$TAGS\" > GIT_TAGS && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS && chmod -R a-w . && mv $DEST.tmp $DEST"
+  ssh nvidia-dgx "mkdir -p $DEST.tmp"
+  git archive HEAD | ssh nvidia-dgx "tar -x -C $DEST.tmp"
+  if [[ " $TAGS " == *" freeze-v1 "* ]]; then
+    git show freeze-v1:protocol/frozen.json | ssh nvidia-dgx "cat > $DEST.tmp/protocol/freeze-v1.json"
+  fi
+  ssh nvidia-dgx "cd $DEST.tmp && echo \"$TAGS\" > GIT_TAGS && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS && chmod -R a-w . && mv $DEST.tmp $DEST"
 fi
 echo "$REV"

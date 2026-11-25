@@ -59,3 +59,17 @@ def test_column_weights_survive_fit_scaling():
     a = ridge_fp(LAM, w)(x[:220], y[:220], g[:220], x[220:])
     b = ridge_fp(LAM)(signal[:220], y[:220], g[:220], signal[220:])
     np.testing.assert_array_equal(a, b)
+
+
+def test_reconstruction_predictions_exclude_outer_held_labels():
+    from lsm_conference.probes import input_score_pairs
+
+    x, y, g = xor(100)
+    tr, va = subject_folds(y, g, 5, 2)[0]
+    changed = y.copy()
+    changed[va] = 1 - changed[va]
+    train, held = input_score_pairs(x, y, g, tr, va, LAM)
+    new_train, new_held = input_score_pairs(x, changed, g, tr, va, LAM)
+    np.testing.assert_array_equal(train, new_train)
+    np.testing.assert_array_equal(held, new_held)
+    assert np.std(train) > 0

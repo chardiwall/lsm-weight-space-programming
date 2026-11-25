@@ -34,3 +34,19 @@ def test_history_difference_matches_homogeneous_solution(tm, ts):
     t = 80 * H; a = .2
     exact = a * (t / tm * np.exp(-t / tm) if tm == ts else ts / (ts - tm) * (np.exp(-t / ts) - np.exp(-t / tm)))
     assert d[0] == pytest.approx(exact, abs=1e-8) and abs(d[0]) > 1e-4
+
+
+def test_reliability_penalizes_unequal_repeat_variances():
+    a = np.array([[0., 1., 2.], [0., 0., 0.]])
+    assert reliability(a, 2 * a) == pytest.approx(.8)
+    assert reliability(a[1:], a[1:]) is None
+
+
+def test_history_difference_can_return_the_common_suffix_trace():
+    model = ModelConfig(1, .03, .003, 1., 0., .002, .002, H, H, .02, 1)
+    a, b, suffix = np.array([[.3]]), np.array([[.1]]), np.zeros((150, 1))
+    w = np.zeros((1, 1))
+    trace = history_difference(a, b, suffix, w, model, trace=True)
+    assert trace.shape == (151, 1)
+    np.testing.assert_array_equal(trace[-1], history_difference(a, b, suffix, w, model))
+    assert 0 < trace[-1, 0] < trace[0, 0]

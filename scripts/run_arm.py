@@ -79,12 +79,17 @@ def main(argv=None):
     ap.add_argument('--splits', default='protocol/splits.json')
     ap.add_argument('--resume', action='store_true', help='L only: replay the existing ledger and continue (node failure)')
     a = ap.parse_args(argv)
-    data, rates = dev(a.local, a.train_root)
-    expected = json.loads(Path(a.splits).read_text())['sha256']
-    if splits_document(development_records(a.train_root))['sha256'] != expected:
+    split = json.loads(Path(a.splits).read_text())
+    records = development_records(a.train_root)
+    if ([r['path'] for r in records] != split['recordings']
+            or splits_document(records)['sha256'] != split['sha256']):
         raise ValueError('development listing differs from protocol/splits.json')
-    folds = dev_folds([{'path': str(i), 'subject': s, 'label': int(l)} for i, (s, l) in
-                       enumerate(zip(data.subjects, data.labels))])
+    data, rates = dev(a.local, a.train_root)
+    if (data.subjects.tolist() != [r['subject'] for r in records]
+            or data.labels.tolist() != [r['label'] for r in records]):
+        raise ValueError('cached development rows differ from protocol/splits.json')
+    folds = dev_folds([{'path': str(i), 'subject': r['subject'], 'label': r['label']}
+                       for i, r in enumerate(records)])
     out = Path(a.run_root) / str(a.seed); arm_dir = out / a.arm; arm_dir.mkdir(parents=True, exist_ok=True)
     cache = Path(a.local) / 'features'
     spec = ReservoirSpec.from_json(a.spec)

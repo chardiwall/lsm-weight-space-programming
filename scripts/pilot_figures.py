@@ -28,8 +28,9 @@ def rows(p):
 
 def save(fig, out, name):
     out.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
     for ext in ('pdf', 'png'):
-        fig.savefig(out / f'{name}.{ext}', dpi=300, bbox_inches='tight')
+        fig.savefig(out / f'{name}.{ext}', dpi=300)
     plt.close(fig)
 
 
@@ -69,26 +70,40 @@ def confirmation(src, out):
 
 def probes(src, out):
     rep = {(r['probe'], r['features']): r for r in json.load(open(src / 'representation.json'))['rows']}
-    fig, axs = plt.subplots(2, 2, figsize=(3.5, 3.2))
-    ax = axs[0, 0]; base = rep[('P3', 'A0')]['ridge']
-    vals = [base, rep[('P1', 'A0+A1')]['ridge'], rep[('P1', 'A0+A2')]['ridge']]
-    ax.bar(range(3), vals, color=[COLOR['A0'], COLOR['A1'], COLOR['A2']], width=.6)
-    ax.set_xticks(range(3), ['input', 'input\n+A1', 'input\n+A2']); ax.set_ylim(40, 75); ax.set_title('P1 ridge (%)')
-    ax = axs[0, 1]; r2 = [rep[('P2', k)]['r2_to_input_scores'] for k in ('A1', 'A2')]
-    ax.bar(range(2), r2, color=[COLOR['A1'], COLOR['A2']], width=.5); ax.set_ylim(0, 1)
-    ax.set_xticks(range(2), ['A1', 'A2']); ax.set_title('P2 R² to input scores')
+    fig, all_axes = plt.subplots(3, 2, figsize=(3.5, 4.7))
+    axs = all_axes[:2]
+    liquids = tuple(k for k in ('A1', 'A2') if ('P2', k) in rep)
+    ax = axs[0, 0]
+    base = rep['P1', 'A0+A1']['input_only']
+    vals = [base] + [rep['P1', f'A0+{k}']['ridge'] for k in liquids]
+    ax.bar(range(len(vals)), vals, color=[COLOR[k] for k in ('A0', *liquids)], width=.6)
+    ax.set_xticks(range(len(vals)), ['input'] + [f'input\n+{k}' for k in liquids])
+    ax.set(ylim=(40, 75), title='P1 ridge (%)')
+    ax = axs[0, 1]
+    r2 = [rep['P2', k]['r2_to_input_scores'] for k in liquids]
+    ax.bar(range(len(liquids)), [np.nan if value is None else value for value in r2],
+           color=[COLOR[k] for k in liquids], width=.5)
+    ax.set_xticks(range(len(liquids)), liquids)
+    ax.set_title('P2 R² to input scores')
     ax = axs[1, 0]
     for j, m in enumerate(('ridge', 'knn', 'rbf')):
-        ax.bar(np.arange(3) + (j - 1) * .27, [rep[('P3', k)][m] for k in ('A0', 'A1', 'A2')], width=.25,
-               color=[COLOR[k] for k in ('A0', 'A1', 'A2')], alpha=(1, .55, .3)[j], label=m)
-    ax.set_xticks(range(3), ['A0', 'A1', 'A2']); ax.set_ylim(40, 75); ax.set_title('P3 ridge / kNN / RBF (%)')
+        ax.bar(np.arange(1 + len(liquids)) + (j - 1) * .27, [rep['P3', k][m] for k in ('A0', *liquids)], width=.25,
+               color=[COLOR[k] for k in ('A0', *liquids)], alpha=(1, .55, .3)[j], label=m)
+    ax.set_xticks(range(1 + len(liquids)), ('A0', *liquids)); ax.set_ylim(40, 75); ax.set_title('P3 ridge / kNN / RBF (%)')
     ax.legend(fontsize=5, loc='upper left', ncol=3)
     ax = axs[1, 1]
-    for k in ('A1', 'A2'):
+    for k in liquids:
         p = rep[('P4-pca', k)]; w = sorted(int(c[1:]) for c in p if c.startswith('k'))
         ax.plot(w, [p[f'k{x}'] for x in w], color=COLOR[k], lw=2, marker='o', ms=3, label=k)
     ax.set_xscale('log', base=2); ax.set_xlabel('PCA width'); ax.set_title('P4 ridge on PCA (%)'); ax.legend(fontsize=6)
-    for a in axs.flat:
+    ax = all_axes[2, 0]
+    for k in liquids:
+        row = rep['P4-subjects', k]
+        sizes = sorted(int(c.removeprefix('subjects')) for c in row if c.startswith('subjects'))
+        ax.plot(sizes, [row[f'subjects{n}'] for n in sizes], color=COLOR[k], marker='o', ms=3)
+    ax.set(xlabel='Training subjects', ylabel='Accuracy (%)')
+    all_axes[2, 1].set_axis_off()
+    for a in all_axes.flat:
         a.grid(axis='y')
     fig.tight_layout()
     save(fig, out, 'probes')
@@ -97,7 +112,7 @@ def probes(src, out):
 def spectrum(src, out):
     z = np.load(src / 'spectra.npz')
     fig, ax = plt.subplots(figsize=(3.5, 2.2))
-    for k in ('A0', 'A1', 'A2'):
+    for k in z.files:
         v = z[k][z[k] > 1e-10 * z[k].max()]   # drop the zero mode left by centring
         ax.plot(np.arange(1, len(v) + 1), v / v.sum(), color=COLOR[k], lw=2, label=NAME[k])
     ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlabel('component rank'); ax.set_ylabel('variance fraction')

@@ -55,3 +55,19 @@ def test_dry_run_all_arms(tmp_path):
     assert 'evaluation 2 of 2' in (runs / 'L/work/turn-001/PROMPT.md').read_text()
     main(['--arm', 'input'] + common)
     assert json.loads((runs / 'input/selected.json').read_text())['cv_accuracy'] > 1 / 11
+
+
+def test_wrong_development_listing_never_decodes_recordings(tmp_path, monkeypatch):
+    import pytest
+
+    train = tree(tmp_path / 'approved')
+    split = tmp_path / 'splits.json'
+    split.write_text(json.dumps(splits_document(development_records(train))))
+    other = tmp_path / 'ibmGestureTest'
+    payload = other / 'user24_led' / '0.npy'
+    payload.parent.mkdir(parents=True)
+    payload.write_bytes(b'fake recording')
+    monkeypatch.setattr(np, 'load', lambda *a, **k: pytest.fail('recording read before split validation'))
+    with pytest.raises(ValueError, match='development listing'):
+        main(['--arm', 'O', '--seed', '1', '--run-root', str(tmp_path / 'runs'),
+              '--local', str(tmp_path), '--train-root', str(other), '--splits', str(split)])

@@ -35,3 +35,11 @@ Every evaluation appends to `<run-root>/<seed>/<arm>/ledger.jsonl`; arms C, R, H
   cma==4.5.0`, copy and verify `ibmGestureTrain.tar.gz` (sha256 `7ca8fba7…`) to `../results/conference-local/tonic/DVSGesture/`,
   then `scripts/local_arm.sh <arm> <seed>` (copies calibration and T from the cluster, refuses to overwrite an
   existing ledger, uploads results). One job per GPU; check the queue first so an arm-seed never runs twice.
+
+### Official test scoring
+
+After the authorized unlock commit, run B10 from the checkout or a new checksum-verified snapshot.
+Use the canonical run root and pass the original official test archive with `--test-archive`.
+The scorer validates the complete selected cohort and writes `official-test-started.json` in the run root
+before decoding. If scoring is interrupted after that marker exists, preserve the partial artifacts for audit.
+B11 requires the paired CSV and the scoring manifest from the same run.

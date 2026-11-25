@@ -26,3 +26,10 @@ def test_scatter_ratio_separates_classes():
     far = rng.normal(size=(400, 3)) + 10 * y[:, None]
     near = rng.normal(size=(400, 3))
     assert scatter_ratio(far, y) > 10 > scatter_ratio(near, y)
+
+
+def test_euclidean_separation_reports_within_and_between_classes():
+    from lsm_conference.geometry import class_distances
+
+    x = np.array([[0., 0.], [3., 4.], [0., 4.]])
+    assert class_distances(x, [0, 0, 1]) == {'within_class': 5., 'between_class': 3.5}

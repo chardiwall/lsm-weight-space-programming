@@ -43,18 +43,39 @@ def splits_document(records):
     return body | {'sha256': hashlib.sha256(blob).hexdigest()}
 
 
-def _frozen(repo):
-    tags = Path(repo) / 'GIT_TAGS'
-    if tags.exists():
-        return 'freeze-v1' in tags.read_text().split()
-    r = subprocess.run(['git', '-C', str(repo), 'merge-base', '--is-ancestor', 'freeze-v1', 'HEAD'], capture_output=True)
-    return r.returncode == 0
+def _frozen(repo, current):
+    repo = Path(repo)
+    tags = repo / 'GIT_TAGS'
+    if tags.exists() and not (repo / '.git').exists():
+        paths = ('GIT_TAGS', 'protocol/frozen.json', 'protocol/freeze-v1.json')
+        try:
+            checksums = dict(line.split(maxsplit=1)[::-1] for line in
+                             (repo / 'SHA256SUMS').read_text().splitlines())
+            if not all(hashlib.sha256((repo / p).read_bytes()).hexdigest() == checksums.get(f'./{p}')
+                       for p in paths):
+                return False
+            base = json.loads((repo / paths[-1]).read_text())
+        except (OSError, ValueError):
+            return False
+        return 'freeze-v1' in tags.read_text().split() and current == (base | {'test_unlocked': True})
+
+    git = ['git', '-C', str(repo)]
+    ancestor = subprocess.run([*git, 'merge-base', '--is-ancestor', 'freeze-v1', 'HEAD'], capture_output=True)
+    if ancestor.returncode:
+        return False
+    versioned = {}
+    for ref in ('HEAD', 'freeze-v1'):
+        r = subprocess.run([*git, 'show', f'{ref}:protocol/frozen.json'], capture_output=True)
+        if r.returncode:
+            return False
+        versioned[ref] = json.loads(r.stdout)
+    return current == versioned['HEAD'] == (versioned['freeze-v1'] | {'test_unlocked': True})
 
 
 def load_test_release(dvs_root, repo):
     """Return the test recording paths, only after the freeze; raises RuntimeError otherwise."""
     frozen = Path(repo) / 'protocol/frozen.json'
-    unlocked = frozen.exists() and json.loads(frozen.read_text()).get('test_unlocked') is True
-    if not (unlocked and _frozen(repo)):
+    current = json.loads(frozen.read_text()) if frozen.exists() else {}
+    if current.get('test_unlocked') is not True or not _frozen(repo, current):
         raise RuntimeError('test release sealed')
     return sorted((Path(dvs_root) / 'DVSGesture/ibmGestureTest').rglob('*.npy'))

@@ -14,13 +14,14 @@ import argparse
 import hashlib
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
 from lsm_conference.geometry import _spectrum, effective_rank, participation_ratio, scatter_ratio
-from lsm_conference.probes import (grouped_cv, knn_fp, pca_fp, rbf_kernel_ridge_fp, reconstruction_r2, ridge_fp,
-                                   ridge_scores, subject_folds)
+from lsm_conference.probes import (grouped_cv, input_score_pairs, knn_fp, rbf_kernel_ridge_fp,
+                                   reconstruction_r2, ridge_fp, subject_folds)
 
 LAMBDAS = [1e-5, 1e-4, .001, .01, .1, 1., 10., 100., 1000., 10000.]  # pilot harness.LAMBDAS
 KS, GAMMAS, WIDTHS, SUBJECTS = (1, 5, 15), (0.1, 1., 10.), (16, 32, 64, 128, 256, 512), (5, 8, 11, 12)
@@ -44,22 +45,33 @@ def _sha(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def load(results, train_root):
+def load(results, train_root, manifest=None):
     z = np.load(Path(results) / 'a0-input-frames.npz')
     labels, train = z['labels'], z['train']
     keep = {'user03', 'user09', 'user10', 'user21', 'user04', 'user05', 'user06', 'user07', 'user08', 'user11',
             'user12', 'user13', 'user15', 'user16', 'user17', 'user18', 'user19', 'user20', 'user23'}
-    paths = [p for p in sorted(Path(train_root).rglob('*.npy')) if re.match(r'(user\d+)_', p.parent.name)[1] in keep]
+    if manifest:
+        recorded = json.loads(Path(manifest).read_text())
+        if _sha(Path(results) / 'a0-input-frames.npz') != recorded['input_frame_sha256']:
+            raise ValueError('input feature hash differs from the pilot manifest')
+        paths = [Path(path) for path in recorded['search_paths']]
+    else:
+        paths = [p for p in sorted(Path(train_root).rglob('*.npy')) if re.match(r'(user\d+)_', p.parent.name)[1] in keep]
     if [int(p.stem) for p in paths] != labels.tolist():
         raise ValueError('row order differs from the pilot')
     subjects = np.array([re.match(r'(user\d+)_', p.parent.name)[1] for p in paths])
     a0 = np.log1p(z['frames'].reshape(len(labels), 8, 2, -1).sum(2).reshape(len(labels), -1))
     files = {'A1': Path(results) / 'a1-features-004.npy', 'A2': Path(results) / 'a2-features-007.npy'}
+    x = {'A0': a0[train]}
+    incomplete = {}
     for k, f in files.items():
-        if _sha(f) != SHA[k]:
+        if k == 'A2' and (not f.is_file() or _sha(f) != SHA[k]):
+            incomplete[k] = 'not reproduced: verified cache missing'
+            continue
+        if k != 'A2' and _sha(f) != SHA[k]:
             raise ValueError(f'{k} feature hash differs from the pilot record')
-    x = {'A0': a0[train]} | {k: np.load(f, mmap_mode='r')[train] for k, f in files.items()}
-    return x, labels[train], subjects[train]
+        x[k] = np.load(f, mmap_mode='r')[train]
+    return x, labels[train], subjects[train], incomplete
 
 
 def block_weights(*dims):
@@ -80,29 +92,36 @@ def subject_curve(x, y, g, folds, n_subjects, rng):
     return float(np.mean(accs))
 
 
-def run(results, train_root, out):
-    x, y, g = load(results, train_root)
+def score_targets(x, y, groups):
+    @lru_cache(maxsize=None)
+    def pairs(tr, va):
+        return input_score_pairs(x, y, groups, np.asarray(tr), np.asarray(va), LAMBDAS)
+
+    return lambda tr, va: pairs(tuple(tr), tuple(va))
+
+
+def run(results, train_root, out, manifest=None):
+    x, y, g, incomplete = load(results, train_root, manifest)
     folds = subject_folds(y, g, 5, SEED)
     rows, cv = [], lambda fp, m: round(100 * grouped_cv(fp, m, y, g, folds), 2)
     log = lambda **r: (rows.append(r), print(json.dumps(r), flush=True))
-    scores = np.zeros((len(y), 11))
-    for tr, va in folds:
-        scores[va] = ridge_scores(x['A0'][tr], y[tr], g[tr], x['A0'][va], LAMBDAS)
+    target = score_targets(x['A0'], y, g)
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    np.savez(out / 'spectra.npz', **{k: np.sort(_spectrum(x[k]))[::-1] for k in ('A0', 'A1', 'A2')})
-    for k in ('A0', 'A1', 'A2'):
+    np.savez(out / 'spectra.npz', **{k: np.sort(_spectrum(x[k]))[::-1] for k in x})
+    for k in x:
         log(probe='geometry', features=k, participation_ratio=participation_ratio(x[k]),
             effective_rank=effective_rank(x[k]), scatter_ratio=scatter_ratio(x[k], y), dims=x[k].shape[1])
     base = {k: {m: cv(fp, x[k]) for m, fp in (('ridge', ridge_fp(LAMBDAS)), ('knn', knn_fp(KS)),
                                              ('rbf', rbf_kernel_ridge_fp(GAMMAS, LAMBDAS)))} for k in x}
     for k, v in base.items():
         log(probe='P3', features=k, **v)
+    input_p1 = cv(ridge_fp(LAMBDAS, block_weights(x['A0'].shape[1])), x['A0'])
     summary = {}
-    for k in ('A1', 'A2'):
+    for k in [k for k in x if k != 'A0']:
         both = np.hstack([x['A0'], np.asarray(x[k])])
-        p1 = cv(ridge_fp(LAMBDAS, block_weights(x['A0'].shape[1], x[k].shape[1])), both); log(probe='P1', features=f'A0+{k}', ridge=p1, input_only=base['A0']['ridge'])
-        p2 = reconstruction_r2(x[k], scores, g, folds, LAMBDAS); log(probe='P2', features=k, r2_to_input_scores=p2)
-        pca = {w: cv(pca_fp(w, ridge_fp(LAMBDAS)), x[k]) for w in WIDTHS}; log(probe='P4-pca', features=k, **{f'k{w}': a for w, a in pca.items()})
+        p1 = cv(ridge_fp(LAMBDAS, block_weights(x['A0'].shape[1], x[k].shape[1])), both); log(probe='P1', features=f'A0+{k}', ridge=p1, input_only=input_p1)
+        p2 = reconstruction_r2(x[k], target, g, folds, LAMBDAS, labels=y); log(probe='P2', features=k, r2_to_input_scores=p2)
+        pca = {w: cv(ridge_fp(LAMBDAS, pca_width=w), x[k]) for w in WIDTHS}; log(probe='P4-pca', features=k, **{f'k{w}': a for w, a in pca.items()})
         rng = np.random.default_rng(SEED)
         subj = {s: round(100 * subject_curve(x[k], y, g, folds, s, rng), 2) for s in SUBJECTS}
         log(probe='P4-subjects', features=k, **{f'subjects{s}': a for s, a in subj.items()})
@@ -110,23 +129,25 @@ def run(results, train_root, out):
         log(probe='P5', features=k, ridge_4_windows=base[k]['ridge'], ridge_1_window=cv(ridge_fp(LAMBDAS), summed))
         nl = lambda f: max(base[f]['knn'], base[f]['rbf']) - base[f]['ridge']
         kbest = max(pca, key=pca.get)
-        flags = dict(p1_gain=p1 - base['A0']['ridge'] >= GAIN, p2_high=p2 >= R2_HIGH,
+        flags = dict(p1_gain=p1 - input_p1 >= GAIN, p2_high=p2 is not None and p2 >= R2_HIGH,
                      p3_b=nl(k) - nl('A0') >= GAIN,
                      p4_b=(kbest <= 128 and pca[kbest] - pca[512] >= GAIN) or subj[12] - subj[11] >= 1.0)
-        summary[k] = dict(flags, verdict=verdict(**flags))
+        summary[k] = dict(flags, verdict=verdict(**flags) if p2 is not None or flags["p1_gain"] else "unresolved")
         log(probe='verdict', features=k, **summary[k])
     keys = sorted({c for r in rows for c in r}, key=lambda c: (c not in ('probe', 'features'), c))
     with open(out / 'representation.csv', 'w') as f:
         f.write(','.join(keys) + '\n')
         f.writelines(','.join(str(r.get(c, '')) for c in keys) + '\n' for r in rows)
-    json.dump({'rows': rows, 'summary': summary, 'label': 'derived, post hoc, search-train CV'},
+    json.dump({'rows': rows, 'summary': summary, 'incomplete': incomplete, 'label': 'derived, post hoc, search-train CV'},
               open(out / 'representation.json', 'w'), indent=1, default=str)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--results', required=True)
-    ap.add_argument('--train-root', required=True)
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument('--train-root')
+    source.add_argument('--manifest', help='original search manifest with the exact feature row order')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
-    run(a.results, a.train_root, a.out)
+    run(a.results, a.train_root, a.out, a.manifest)

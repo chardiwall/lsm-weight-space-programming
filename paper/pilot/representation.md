@@ -1,5 +1,9 @@
 # A2 — compression or readout limit? (derived, post hoc, search-train CV)
 
+> **Superseded analysis.** The historical tables below preserve the first rerun. P1 used different input
+> scaling in the two arms and P2 cross-fitting crossed outer reconstruction folds. Inner tuning also reused
+> the outer-fit scaler and PCA. The historical verdict and feature estimates should not be quoted as corrected results.
+
 Source: `scripts/pilot_representation.py` at snapshot `33ea202048cdc2b2`, Slurm 4807 (CPU, spark-91d0; supersedes 4781, whose P1 block weighting was undone by the per-fold z-score), raw rows in
 `representation.csv` / `representation.json`. Data: the pilot's 682 search-train recordings (15 subjects), 5-fold
 subject-grouped CV (seed 20261124), feature hashes checked against the pilot records (A1:4 `6508eaa2…`, A2:7 `8b3c51a2…`).

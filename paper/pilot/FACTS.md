@@ -21,13 +21,13 @@ Paths are relative to this repository (`conference-paper/`); `../` is the parent
 | The LLM's kept changes were input gain ×1.5 and τ_m 20 → 10 → 7.5 → 6 ms; no kept change edited recurrent structure. | 5 kept of 12 | measured | `paper/pilot/trajectory_A2.csv` → `kept`, `change`; `../side_studies/dvsgesture_wsp/FINAL-SUMMARY.md` |
 | The LLM winner fired less than random search's winner. | 72.3 Hz vs 105.7 Hz | measured (derived from counts) | `paper/pilot/arms.csv` → `spike_rate_hz` |
 | Search cost was similar: 12 evaluations per arm. | 9.9 vs 11.5 GPU-hours | derived | `paper/pilot/arms.csv` → `gpu_hours` |
-| Both liquids keep most linearly decodable input information. | R² 0.59 (A2), 0.61 (A1) | derived, post hoc | `paper/pilot/representation.json` → probe `P2` |
-| Adding the LLM liquid to the input features raises ridge CV accuracy on search-train. | 56.3 → 68.2 % | derived, post hoc | `paper/pilot/representation.json` → probes `P1`, `P3` |
-| A2's verdict under the A2 rule is "readout limit", resting on a weak +1.5-point subject-count rise. | 63.8 → 65.3 % | derived, post hoc | `paper/pilot/representation.json` → `summary.A2` |
-| Summing the 4 feature windows to 1 improves ridge for both liquids. | +2.6 (A2), +3.2 (A1) points | derived, post hoc | `paper/pilot/representation.json` → probe `P5` |
 | The official test set was never accessed in this lineage. | — | measured | `protocol/exposure-audit.md`; `../results/dvsgesture-wsp-phase3/manifest.json` → `official_test_accessed` |
 
-Figures: `paper/pilot/figures/{trajectory,confirmation,probes,spectrum}.{pdf,png}` (`scripts/pilot_figures.py`).
+**Representation verdict pending.** The original post-hoc P1 comparison used unequal input scaling, and
+P2's reconstruction targets used labels from the reconstruction holdout. Use the corrected probes and keep their
+results separate from the scoped confirmation scores above.
+
+Historical figures: `paper/pilot/figures/{trajectory,confirmation,probes,spectrum}.{pdf,png}` (`scripts/pilot_figures.py`).
 
 ## Limitations
 
