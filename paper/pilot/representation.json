@@ -34,27 +34,27 @@
   {
    "probe": "P3",
    "features": "A1",
-   "ridge": 59.53,
+   "ridge": 59.38,
    "knn": 49.41,
-   "rbf": 63.49
+   "rbf": 63.34
   },
   {
    "probe": "P3",
    "features": "A2",
    "ridge": 65.25,
-   "knn": 56.74,
+   "knn": 57.62,
    "rbf": 64.96
   },
   {
    "probe": "P1",
    "features": "A0+A1",
-   "ridge": 63.2,
-   "input_only": 56.3
+   "ridge": 63.78,
+   "input_only": 59.97
   },
   {
    "probe": "P2",
    "features": "A1",
-   "r2_to_input_scores": 0.6122596799706226
+   "r2_to_input_scores": 0.6956439949414718
   },
   {
    "probe": "P4-pca",
@@ -69,16 +69,16 @@
   {
    "probe": "P4-subjects",
    "features": "A1",
-   "subjects5": 54.84,
-   "subjects8": 57.36,
-   "subjects11": 59.27,
-   "subjects12": 59.53
+   "subjects5": 54.87,
+   "subjects8": 57.48,
+   "subjects11": 59.0,
+   "subjects12": 59.38
   },
   {
    "probe": "P5",
    "features": "A1",
-   "ridge_4_windows": 59.53,
-   "ridge_1_window": 62.76
+   "ridge_4_windows": 59.38,
+   "ridge_1_window": 63.05
   },
   {
    "probe": "verdict",
@@ -92,13 +92,13 @@
   {
    "probe": "P1",
    "features": "A0+A2",
-   "ridge": 68.18,
-   "input_only": 56.3
+   "ridge": 68.62,
+   "input_only": 59.97
   },
   {
    "probe": "P2",
    "features": "A2",
-   "r2_to_input_scores": 0.5898149290568361
+   "r2_to_input_scores": 0.7158858208983669
   },
   {
    "probe": "P4-pca",
@@ -113,16 +113,16 @@
   {
    "probe": "P4-subjects",
    "features": "A2",
-   "subjects5": 57.77,
-   "subjects8": 62.55,
-   "subjects11": 63.78,
+   "subjects5": 57.65,
+   "subjects8": 61.99,
+   "subjects11": 63.55,
    "subjects12": 65.25
   },
   {
    "probe": "P5",
    "features": "A2",
    "ridge_4_windows": 65.25,
-   "ridge_1_window": 67.89
+   "ridge_1_window": 67.16
   },
   {
    "probe": "verdict",
@@ -150,5 +150,6 @@
    "verdict": "readout limit"
   }
  },
+ "incomplete": {},
  "label": "derived, post hoc, search-train CV"
 }

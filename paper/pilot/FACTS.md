@@ -23,9 +23,10 @@ Paths are relative to this repository (`conference-paper/`); `../` is the parent
 | Search cost was similar: 12 evaluations per arm. | 9.9 vs 11.5 GPU-hours | derived | `paper/pilot/arms.csv` → `gpu_hours` |
 | The official test set was never accessed in this lineage. | — | measured | `protocol/exposure-audit.md`; `../results/dvsgesture-wsp-phase3/manifest.json` → `official_test_accessed` |
 
-**Representation verdict pending.** The original post-hoc P1 comparison used unequal input scaling, and
-P2's reconstruction targets used labels from the reconstruction holdout. Use the corrected probes and keep their
-results separate from the scoped confirmation scores above.
+**Representation (post hoc, corrected probes, Slurm 4926; derived).** On search-train CV the LLM winner is a
+**readout limit** (input + liquid 68.6 % vs input-only 59.97 % under the same scaling; still rising with training
+subjects) and the random-search winner is **unresolved**; neither is compression (R² ≈ 0.7 to input class scores).
+Details and caveats: `paper/pilot/representation.md`. Keep these separate from the scoped confirmation scores above.
 
 Historical figures: `paper/pilot/figures/{trajectory,confirmation,probes,spectrum}.{pdf,png}` (`scripts/pilot_figures.py`).
 
