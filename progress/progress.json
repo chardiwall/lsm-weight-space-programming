@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-25T10:54Z",
+ "updated": "2026-11-25T11:54Z",
  "phase": "B",
  "now": "spark-91d0 back (admin resume). Cluster running C seed 3 (4917). Corrected pilot A2 done: verdicts unchanged (LLM winner = readout limit, random = unresolved), P1 gains smaller (+8.7 / +3.8 vs same-scaled input). Laptop: L seed 5 then H2, then picks up still-pending C/R/H seeds 3-4.",
  "deadline": "2026-11-28",
@@ -99,7 +99,7 @@
    "phase": "B",
    "name": "Search runs",
    "status": "doing",
-   "note": "Done (dev CV %, measured): s1 C64.07 R63.60 H63.79 L63.97; s2 C63.51 R63.32 H63.32; s3 C64.16; s5 C65.09 R65.18 H65.27 L65.27. Running: H3 spark-91d0 (4919), R3 laptop. Pending: C4 R4 H4, L2-4."
+   "note": "Done (dev CV %, measured): s1 C64.07 R63.60 H63.79 L63.97; s2 C63.51 R63.32 H63.32; s3 C64.16 H64.35; s5 C65.09 R65.18 H65.27 L65.27. Running: C4 spark-91d0 (4920), R3 laptop (34/50). Pending: R4 H4, L2-4."
   },
   {
    "id": "B10",
@@ -287,12 +287,16 @@
   {
    "time": "2026-11-25T10:54Z",
    "text": "C3 done 64.16 % (cluster, 1.2 h). H3 started on spark-91d0."
+  },
+  {
+   "time": "2026-11-25T11:54Z",
+   "text": "H3 done 64.35 % (cluster). C4 started on spark-91d0."
   }
  ],
  "jobs": [
-  "4919 H3 RUNNING spark-91d0",
-  "4920-4922 C4 R4 H4 pending (laptop takes any still pending)",
+  "4920 C4 RUNNING spark-91d0",
+  "4921-4922 R4 H4 pending (laptop takes R4 after R3 if still pending)",
   "4923-4925 L2-4 pending + local Codex loops",
-  "LOCAL RTX 4070: R3 (since 10:30Z)"
+  "LOCAL RTX 4070: R3 (34/50)"
  ]
 }
