@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-25T06:08Z",
+ "updated": "2026-11-25T09:53Z",
  "phase": "B",
- "now": "Cluster stalled: spark-91d0 drained by root 03:21Z ('Kill task failed', needs admin resume); c3d8 full. Laptop: L seed 5 at 43/50 (Codex usage limit until 07:21), then H2, then C/R/H seeds 3-4 moved off the cluster (~14 h). L2-4 and pilot A2 stay queued on the cluster.",
+ "now": "spark-91d0 back (admin resume). Cluster running C seed 3 (4917). Corrected pilot A2 done: verdicts unchanged (LLM winner = readout limit, random = unresolved), P1 gains smaller (+8.7 / +3.8 vs same-scaled input). Laptop: L seed 5 then H2, then picks up still-pending C/R/H seeds 3-4.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -22,7 +22,7 @@
    "phase": "A",
    "name": "Compression vs readout-limit probes",
    "status": "done",
-   "note": "Corrected re-run 4807 (P1 block weights after scaling): input+A1 63.2, input+A2 68.2; verdicts unchanged (A2 readout limit, weak; A1 unresolved)"
+   "note": "Corrected probes rerun (4926): readout limit for LLM winner, unresolved for random."
   },
   {
    "id": "A3",
@@ -271,6 +271,10 @@
   {
    "time": "2026-11-25T06:08Z",
    "text": "spark-91d0 drained (Kill task failed). Queued C3,R3,H3,C4,R4,H4 to run locally after H2, cancelling each cluster job as it starts."
+  },
+  {
+   "time": "2026-11-25T09:53Z",
+   "text": "4926 corrected A2: A2:7 readout limit, A1:4 unresolved; representation.md/FACTS.md/probes figure updated."
   }
  ],
  "jobs": [
