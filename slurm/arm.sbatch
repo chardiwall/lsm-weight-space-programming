@@ -1,7 +1,7 @@
 #!/bin/bash
 # One arm x seed on development data (scripts/run_arm.py).
 # Usage: sbatch arm.sbatch <rev> <arm> <seed> [budget, default 50] [run subdir, default runs]
-# Resources UNVERIFIED.
+# RESUME=1 (sbatch --export=ALL,RESUME=1; arm L only): continue from the existing ledger. Resources UNVERIFIED.
 #SBATCH --job-name=conf-arm
 #SBATCH --output=/home/chardiwall/programs/lsm-search/results/slurm/%x-%j.out
 #SBATCH --partition=gpu
@@ -20,5 +20,5 @@ export PYTHONPATH=$SRC/src PYTHONDONTWRITEBYTECODE=1 XLA_PYTHON_CLIENT_PREALLOCA
 source slurm/stage.sh
 echo "job $SLURM_JOB_ID node $(hostname) rev $1 arm $2 seed $3 start $(date -u +%FT%TZ)"
 "$PY" -u scripts/run_arm.py --arm "$2" --seed "$3" --budget "${4:-50}" --run-root "$ROOT/results/conference/${5:-runs}" \
-  --local "$LOCAL" --train-root "$DVS/DVSGesture/ibmGestureTrain"
+  --local "$LOCAL" --train-root "$DVS/DVSGesture/ibmGestureTrain" ${RESUME:+--resume}
 echo "end $(date -u +%FT%TZ)"

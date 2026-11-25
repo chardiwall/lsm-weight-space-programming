@@ -3,7 +3,7 @@
 # Needs <seed>/calibration.json and <seed>/T/selected.json from the cluster first (copied here automatically).
 # Resource caps keep the desktop usable: 6 BLAS threads, JAX limited to 60 % of GPU memory.
 # Usage: scripts/local_arm.sh <arm> <seed> [budget]
-# RESUME=1 (arm L only): continue an interrupted cluster run from its ledger (run_arm.py --resume).
+# RESUME=1 (arm L only): continue an interrupted run from its local ledger, or else the cluster's (run_arm.py --resume).
 set -euo pipefail
 ARM=${1:?arm}; SEED=${2:?seed}; B=${3:-50}
 REPO=$(cd "$(dirname "$0")/.." && pwd); LOCAL=$REPO/../results/conference-local
@@ -12,12 +12,13 @@ mkdir -p "$LOCAL/runs/$SEED/T"
 # O computes calibration itself; later arms reuse the seed's calibration and T selection from the cluster if present
 scp -q nvidia-dgx:"$REMOTE/$SEED/calibration.json" "$LOCAL/runs/$SEED/" 2>/dev/null || true
 scp -q nvidia-dgx:"$REMOTE/$SEED/T/selected.json" "$LOCAL/runs/$SEED/T/" 2>/dev/null || true
-[ ! -e "$LOCAL/runs/$SEED/$ARM/ledger.jsonl" ] || { echo "local ledger exists; refusing to append" >&2; exit 1; }
 EXTRA=()
 if [ "${RESUME:-0}" = 1 ]; then
   [ "$ARM" = L ] || { echo "RESUME is only sound for L (stateless proposer)" >&2; exit 1; }
-  mkdir -p "$LOCAL/runs/$SEED/L"; scp -q nvidia-dgx:"$REMOTE/$SEED/L/ledger.jsonl" "$LOCAL/runs/$SEED/L/"; EXTRA=(--resume)
+  mkdir -p "$LOCAL/runs/$SEED/L"   # continue the local ledger if there is one, else the cluster's
+  [ -e "$LOCAL/runs/$SEED/L/ledger.jsonl" ] || scp -q nvidia-dgx:"$REMOTE/$SEED/L/ledger.jsonl" "$LOCAL/runs/$SEED/L/"; EXTRA=(--resume)
 else
+  [ ! -e "$LOCAL/runs/$SEED/$ARM/ledger.jsonl" ] || { echo "local ledger exists; refusing to append" >&2; exit 1; }
   ssh nvidia-dgx test ! -e "$REMOTE/$SEED/$ARM/ledger.jsonl" || { echo "cluster already has $ARM seed $SEED" >&2; exit 1; }
 fi
 cd "$REPO"

@@ -36,13 +36,17 @@ for ((i = 0; i < BUDGET; i++)); do
     grep -q '"thread_id"' "$D/events.jsonl" && break
     echo "codex launch failed (attempt $launch): $(tail -1 "$D/stderr.txt")"; sleep 60
   done
-  for attempt in 1 2 3 4 5 6; do   # usage limit: resume the same thread after a wait (pilot practice)
+  # Usage limit: resume the same thread after a wait (pilot practice). Up to 12 h: limits on 25 Nov lasted ~4 h,
+  # and a turn that gives up is charged as an invalid evaluation.
+  for attempt in $(seq 24); do
     [ -f "$D/patch.json" ] && break   # the turn produced its patch; old error lines in events.jsonl must not re-trigger
     grep -qi -E "usage limit|rate limit" "$D/events.jsonl" "$D/stderr.txt" || break
     sleep 1800
     THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
     [ -n "$THREAD" ] || break
-    (cd "$D" && codex exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" --skip-git-repo-check \
+    # resume has no -s flag and otherwise falls back to a read-only sandbox (turn 026 of seed 2 could not write patch.json)
+    (cd "$D" && codex exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" \
+       -c 'sandbox_mode="workspace-write"' --skip-git-repo-check \
        --json -o "$D/last-message.md" "Continue: write patch.json as PROMPT.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done
   if [ -f "$D/patch.json" ]; then

@@ -69,7 +69,7 @@ def calibrated_spec(spec, data, rates, seed, out):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--arm', required=True, choices=['O', 'T', 'C', 'R', 'H', 'L', 'input'])
-    ap.add_argument('--llm-timeout-s', type=float, default=4 * 3600)
+    ap.add_argument('--llm-timeout-s', type=float, default=13 * 3600)  # > run_llm_arm.sh's 12 h usage-limit wait
     ap.add_argument('--seed', type=int, required=True)
     ap.add_argument('--budget', type=int, default=50)
     ap.add_argument('--run-root', required=True)
