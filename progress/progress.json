@@ -120,7 +120,7 @@
    "phase": "B",
    "name": "Representation and dynamics",
    "status": "doing",
-   "note": "dynamics.py + scripts/run_dynamics.py, dry run passes. Runs after B9"
+   "note": "slurm/dynamics.sbatch added; seeds 1, 5 submitted (5015, 5016), queued behind L3."
   }
  ],
  "log": [
@@ -303,11 +303,16 @@
   {
    "time": "2026-11-25T14:32Z",
    "text": "R4 63.88 % (laptop). All C/R/H done. L4 started on the laptop."
+  },
+  {
+   "time": "2026-11-25T14:32Z",
+   "text": "B12 dynamics for seeds 1 and 5 submitted (5015, 5016)."
   }
  ],
  "jobs": [
   "4923 L2 RUNNING spark-91d0 + Codex loop",
   "4924 L3 pending",
-  "LOCAL RTX 4070: L4 + local Codex loop (4925 cancelled)"
+  "5015/5016 B12 dynamics seeds 1, 5 pending",
+  "LOCAL RTX 4070: L4 + local Codex loop"
  ]
 }
