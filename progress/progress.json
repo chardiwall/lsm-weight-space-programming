@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-25T01:16Z",
+ "updated": "2026-11-25T03:05Z",
  "phase": "B",
- "now": "B9: L5 on laptop (19/50, Codex limit until 01:52Z). DGX offline since ~23:40Z: C/R/H seeds 3-4, L seeds 2-4 queued there. Next when DGX returns: corrected pilot A2 rerun.",
+ "now": "DGX Spark reachable again at 03:05Z (Tailscale link drop, host up 25 days). Corrected pilot A2 job 4926 submitted; cluster jobs 4917-4925 pending behind another user's jobs. Laptop: L seed 5 (19/50) waiting on Codex usage limit, then H seed 2.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -262,6 +262,10 @@
   {
    "time": "2026-11-25T01:16Z",
    "text": "L seed 5 at turn 19/50, paused on a Codex usage limit until 01:52Z (shared quota). DGX still offline."
+  },
+  {
+   "time": "2026-11-25T03:05Z",
+   "text": "DGX back 03:05Z; submitted 4926 = pilot A2 rerun with corrected probes (snapshot 172b96ce0996ed9a)."
   }
  ],
  "jobs": [
