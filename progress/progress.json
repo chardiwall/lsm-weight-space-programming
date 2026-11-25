@@ -1,11 +1,13 @@
 {
- "updated": "2026-11-25T00:20Z",
+ "updated": "2026-11-25T01:16Z",
  "phase": "B",
- "now": "DGX login node spark-c3d8 offline on Tailscale since ~23:40Z; cluster jobs (C/R/H 3-4, L 2-4) still queued there. Laptop: R2 done 23:31Z, L seed 5 at turn 12/50.",
+ "now": "B9: L5 on laptop (19/50, Codex limit until 01:52Z). DGX offline since ~23:40Z: C/R/H seeds 3-4, L seeds 2-4 queued there. Next when DGX returns: corrected pilot A2 rerun.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
- "plan_changes": [],
+ "plan_changes": [
+  "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending."
+ ],
  "tasks": [
   {
    "id": "A1",
@@ -252,6 +254,14 @@
   {
    "time": "2026-11-25T00:20Z",
    "text": "spark-c3d8 went offline (Tailscale last seen ~23:40Z, no ping). Codex loops for seeds 2-4 keep retrying."
+  },
+  {
+   "time": "2026-11-25T01:16Z",
+   "text": "Reviewed and approved Codex commit 0bf6ac5 (22 files): probe leakage fixes, stricter dev-split checks, one-time test-scoring lock; 130/130 tests pass."
+  },
+  {
+   "time": "2026-11-25T01:16Z",
+   "text": "L seed 5 at turn 19/50, paused on a Codex usage limit until 01:52Z (shared quota). DGX still offline."
   }
  ],
  "jobs": [
