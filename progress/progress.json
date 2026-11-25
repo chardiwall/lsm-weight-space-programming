@@ -1,13 +1,14 @@
 {
- "updated": "2026-11-25T14:32Z",
+ "updated": "2026-11-25T19:21Z",
  "phase": "B",
- "now": "spark-91d0 back (admin resume). Cluster running C seed 3 (4917). Corrected pilot A2 done: verdicts unchanged (LLM winner = readout limit, random = unresolved), P1 gains smaller (+8.7 / +3.8 vs same-scaled input). Laptop: L seed 5 then H2, then picks up still-pending C/R/H seeds 3-4.",
+ "now": "Fixed a Codex-loop bug: after a usage-limit wait, resumed turns ran read-only and could not write patch.json; long limits also outlasted the retry window. 5 L evaluations were lost (L5 x2, L2, L4, + one caught). Each affected L run restarts by exact ledger replay from its first lost index. Laptop: L4 resumed (12/50), then L5 rerun from 19. Cluster: L2 (5020) and L3 (5021) queued behind another user's jobs.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
  "plan_changes": [
   "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending.",
-  "C/R/H seeds 3-4 run on the workstation (RTX 4070) instead of the DGX Spark because spark-91d0 was drained; same code path as C2/R2."
+  "C/R/H seeds 3-4 run on the workstation (RTX 4070) instead of the DGX Spark because spark-91d0 was drained; same code path as C2/R2.",
+  "L runs with infrastructure-lost evaluations (Codex usage limit / read-only resume) restart by ledger replay from the first lost index: L5 from 19 (original 65.27 % kept as sensitivity), L2 from 25, L4 from 12."
  ],
  "tasks": [
   {
@@ -99,7 +100,7 @@
    "phase": "B",
    "name": "Search runs",
    "status": "doing",
-   "note": "Done (dev CV %, measured): s1 C64.07 R63.60 H63.79 L63.97; s2 C63.51 R63.32 H63.32; s3 C64.16 R63.79 H64.35; s4 C63.79 R63.88 H63.97; s5 C65.09 R65.18 H65.27 L65.27. Running: L2 spark-91d0 (4923), L4 laptop. Pending: L3 (4924)."
+   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97. Re-running: L2 from 25 (5020), L3 (5021), L4 from 12 (laptop), L5 from 19 (laptop, original 65.27 % archived)."
   },
   {
    "id": "B10",
@@ -307,12 +308,16 @@
   {
    "time": "2026-11-25T14:32Z",
    "text": "B12 dynamics for seeds 1 and 5 submitted (5015, 5016)."
+  },
+  {
+   "time": "2026-11-25T19:21Z",
+   "text": "Codex resume bug fixed (read-only sandbox, 3 h retry window); 5 lost L evaluations; L2/L3 resubmitted as 5020/5021; L4/L5 resume on the laptop."
   }
  ],
  "jobs": [
-  "4923 L2 RUNNING spark-91d0 + Codex loop",
-  "4924 L3 pending",
-  "5015/5016 B12 dynamics seeds 1, 5 pending",
-  "LOCAL RTX 4070: L4 + local Codex loop"
+  "5020 L2 (resume from 25) pending",
+  "5021 L3 (resume from 2) pending",
+  "5015/5016 B12 dynamics seeds 1, 5 held",
+  "LOCAL RTX 4070: L4 resume from 12, then L5 rerun from 19"
  ]
 }
