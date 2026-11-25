@@ -1,12 +1,13 @@
 {
- "updated": "2026-11-25T03:05Z",
+ "updated": "2026-11-25T06:08Z",
  "phase": "B",
- "now": "DGX Spark reachable again at 03:05Z (Tailscale link drop, host up 25 days). Corrected pilot A2 job 4926 submitted; cluster jobs 4917-4925 pending behind another user's jobs. Laptop: L seed 5 (19/50) waiting on Codex usage limit, then H seed 2.",
+ "now": "Cluster stalled: spark-91d0 drained by root 03:21Z ('Kill task failed', needs admin resume); c3d8 full. Laptop: L seed 5 at 43/50 (Codex usage limit until 07:21), then H2, then C/R/H seeds 3-4 moved off the cluster (~14 h). L2-4 and pilot A2 stay queued on the cluster.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
  "plan_changes": [
-  "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending."
+  "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending.",
+  "C/R/H seeds 3-4 run on the workstation (RTX 4070) instead of the DGX Spark because spark-91d0 was drained; same code path as C2/R2."
  ],
  "tasks": [
   {
@@ -266,6 +267,10 @@
   {
    "time": "2026-11-25T03:05Z",
    "text": "DGX back 03:05Z; submitted 4926 = pilot A2 rerun with corrected probes (snapshot 172b96ce0996ed9a)."
+  },
+  {
+   "time": "2026-11-25T06:08Z",
+   "text": "spark-91d0 drained (Kill task failed). Queued C3,R3,H3,C4,R4,H4 to run locally after H2, cancelling each cluster job as it starts."
   }
  ],
  "jobs": [
