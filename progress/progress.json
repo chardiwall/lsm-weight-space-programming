@@ -70,8 +70,8 @@
    "id": "B5",
    "phase": "B",
    "name": "Baselines O, T, input-only",
-   "status": "doing",
-   "note": "T: seed1 63.2, seed2 63.0, seed5 64.8 (w_in x2 in all; w_rec 0.75/0.75/1.5). O: 60.5, ?, 60.3. Seeds 3-4 queued"
+   "status": "done",
+   "note": "Dev CV % (measured). O: 60.54 59.24 59.89 60.72 60.26; T: 63.23 62.95 63.32 63.32 64.81 (seeds 1-5). Input-only 59.98."
   },
   {
    "id": "B6",
@@ -99,7 +99,7 @@
    "phase": "B",
    "name": "Search runs",
    "status": "doing",
-   "note": "L1 4808 (with local Codex loop), C1 4809, R1 4810, H1 4811 queued on spark-91d0"
+   "note": "Done (dev CV %, measured): s1 C64.07 R63.60 H63.79 L63.97; s2 C63.51 R63.32; s5 C65.09 R65.18 H65.27 L65.27. Running: C3 on spark-91d0 (4917), H2 on laptop. Pending: R3 H3 C4 R4 H4 (cluster/laptop), L2-4 (cluster 4923-4925)."
   },
   {
    "id": "B10",
@@ -275,12 +275,16 @@
   {
    "time": "2026-11-25T09:53Z",
    "text": "4926 corrected A2: A2:7 readout limit, A1:4 unresolved; representation.md/FACTS.md/probes figure updated."
+  },
+  {
+   "time": "2026-11-25T09:53Z",
+   "text": "L seed 5 done: 65.27 % (ties H5). H2 started on the laptop 08:30Z."
   }
  ],
  "jobs": [
-  "4808 conf-L1 running (spark-91d0) + local Codex loop",
-  "4809-4811 C1/R1/H1 queued",
-  "4798-4801, 4804 O/T seeds 3-4 + input queued",
-  "LOCAL RTX 4070: C5 -> R5 -> H5"
+  "4917 C3 RUNNING spark-91d0",
+  "4918-4922 R3 H3 C4 R4 H4 pending (laptop takes any still pending after H2)",
+  "4923-4925 L2-4 pending + local Codex loops",
+  "LOCAL RTX 4070: H2 (since 08:30Z)"
  ]
 }
