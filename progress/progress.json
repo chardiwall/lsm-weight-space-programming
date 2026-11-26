@@ -122,6 +122,13 @@
    "name": "Representation and dynamics",
    "status": "doing",
    "note": "Seed 1 done (laptop). Seeds 4, 5 running on laptop from 15:10Z; seeds 2, 3 wait for L2/L3."
+  },
+  {
+   "id": "SC1",
+   "phase": "side",
+   "name": "Side study: trained spiking conv front end vs Maass/Kaiser/Wijesinghe liquids",
+   "status": "doing",
+   "note": "Dev CV only (5 subject folds), test sealed. Arms per fold: raw counts, S1 conv->ridge, S2 conv->liquid (M/K/W at 10k and 4k)->ridge. Code: side_studies/dvsgesture_conv (15 tests pass). Sources: research_notes/kaiser-wijesinghe-source-audit-2026-11-26.md."
   }
  ],
  "log": [
@@ -334,14 +341,23 @@
    "text": "L5 rerun at 49/50 (turn 049 waiting on Codex limit until 14:43). L2 at 26/50: job 5020 idled 09:56-12:45Z on a stale NFS lookup of the archived turn-026 dir; dir moved back, loop resumed, nothing charged. L3 (5021) still pending."
   },
   {
+   "time": "2026-11-26T15:02Z",
+   "text": "SC1 launched on dual-rtx (2x Quadro RTX 8000), confined to ~/Documents/Samiulhaq/lsm-conv-study. dev.npz copied (sha 3bfa904a, matches local); splits listing check passes. Fold 0 raw arm done; conv layer training on fold 0. Both GPUs are also running 12 JEPA cache jobs, so timings are slower than an idle machine."
+  },
+  {
+   "time": "2026-11-26T15:05Z",
+   "text": "SC1 fold 0 conv: epoch 1/30 in ~3 min (incl. compile), training loss 1.03 (chance ln 11 = 2.40; measured). Estimate ~1.5 h conv training per fold (5 folds, serial), then the liquid arms per fold."
+  },
+  {
    "time": "2026-11-26T15:09Z",
    "text": "L5 rerun complete 14:56Z: selected index 44, dev CV 65.27% (measured; archived original also 65.27%). L4/L5 cluster copies verified by sha256. Job 5016 cancelled; B12 dynamics seeds 4, 5 running on the laptop."
   }
  ],
  "jobs": [
-  "5020 L2 HELD (Codex quota)",
-  "5021 L3 HELD (Codex quota)",
-  "5016 dynamics seed 5 held (needs L5 rerun)",
-  "LOCAL RTX 4070: B12 dynamics seed 1"
+  "5020 L2 RUNNING spark-91d0 (26/50)",
+  "5021 L3 PENDING (cluster nodes busy)",
+  "LOCAL RTX 4070: B12 dynamics seeds 4 then 5",
+  "dual-rtx GPU0: side study SC1, 4,000-neuron M/K/W (shared GPU with another user's JEPA cache jobs)",
+  "dual-rtx GPU1: side study SC1, 10,000-neuron M/K/W"
  ]
 }
