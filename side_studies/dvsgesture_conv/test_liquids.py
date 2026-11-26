@@ -8,6 +8,7 @@ import pytest
 import run  # noqa: F401  (puts conference-paper/src on sys.path)
 from kaiser import Kaiser, make_kaiser, tm_step
 from kaiser import simulator as k_sim
+from lsm_conference.features import pool_spikes
 from lsm_conference.lif import decay_coefficients
 from lsm_conference.reservoir import ReservoirSpec
 from wijesinghe import Wijesinghe, make_wijesinghe
@@ -15,12 +16,16 @@ from wijesinghe import simulator as w_sim
 from window import step_terms
 
 
-def trace(sim, drives):
-    """drives (T, N) for one clip -> (v, fired) each (T, N)."""
+def one_clip(sim, drives, duration_s=None):
+    """drives (T, N) for one clip -> (features (W*N,), counts (N,), v (T, N), fired (T, N))."""
     t = len(drives)
-    terms = [a.astype(np.float64) if a.dtype != bool else a for a in step_terms([t * .001], t, .001, .02, 4)]
-    out = sim(drives[None].astype(np.float64), *terms)
-    return np.asarray(out[2])[0], np.asarray(out[3])[0]
+    terms = step_terms([duration_s or t * .001], t, .001, .02, 4)
+    out = sim(drives[None].astype(np.float64), *[a.astype(np.float64) if a.dtype != bool else a for a in terms])
+    return tuple(np.asarray(a)[0] for a in out)
+
+
+def trace(sim, drives):
+    return one_clip(sim, drives)[2:]
 
 
 def kaiser(n, edges=(), bias=0.):
@@ -108,3 +113,22 @@ def test_wijesinghe_builder_keeps_native_in_degree():
     assert abs((liq.w_i[e] > 0).sum(1).mean() - 100) < 3               # 50 % of 200 native I
     assert not liq.w_i[~e].any() and not np.diag(liq.w_e[e]).any()
     assert abs((liq.w_in[e] > 0).sum(1).mean() - 204.8) < 3 and not liq.w_in[~e].any()
+
+
+@pytest.mark.parametrize('kind', ['K', 'W'])
+def test_features_match_exact_filter_integral(kind):
+    """Simulator features = lsm_conference.features.pool_spikes (exact integrator, independent code) on the traced
+    spikes: a spike in step k enters the filter at (k + 1) h if that is before the duration; the 37.4 ms duration
+    makes the last step partial and the window edges fall inside steps."""
+    rng, t, dur = np.random.default_rng(1), 45, .0374
+    if kind == 'K':
+        sim, drives = k_sim(kaiser(4, [(0, 1, 30., 3), (1, 2, -30., 4), (2, 3, 30., 3)]), 'float64', True), \
+            rng.uniform(0, 40, (t, 4))
+    else:
+        w_e = np.zeros((6, 4)); w_e[1, 0] = w_e[4, 2] = .5
+        sim, drives = w_sim(wij(4, 2, w_i=np.full((6, 2), .2), w_e=w_e), 'float64', True), rng.uniform(0, 20., (t, 6))
+    features, counts, _, fired = one_clip(sim, drives, dur)
+    times = (np.arange(t) + 1) * .001; keep = times < dur
+    assert fired[keep].sum() > 5 and not fired[~(np.arange(t) * .001 < dur)].any()   # padding steps are silent
+    np.testing.assert_allclose(features, pool_spikes(times[keep], fired[keep].astype(float), dur, .02, 4), atol=1e-12)
+    np.testing.assert_array_equal(counts, fired[keep].sum(0))
