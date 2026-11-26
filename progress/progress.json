@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T06:34Z",
+ "updated": "2026-11-26T12:36Z",
  "phase": "B",
- "now": "Codex usage limit until 09:29; L5 turn 025 waiting. L4 done (64.07%). L2/L3 pending on cluster.",
+ "now": "Codex limit until 14:43. L5 49/50, L2 26/50 (turn 026 waiting), L3 queued.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -328,6 +328,10 @@
   {
    "time": "2026-11-26T06:34Z",
    "text": "L4 complete 05:32Z: selected index 33, dev CV 64.07% (measured). L5 rerun at 25/50; Codex usage limit hit 05:42Z on turn 025 (retry at 09:29); loop is waiting and resumes the same thread, nothing charged. L2/L3 cluster jobs still pending (nodes busy)."
+  },
+  {
+   "time": "2026-11-26T12:36Z",
+   "text": "L5 rerun at 49/50 (turn 049 waiting on Codex limit until 14:43). L2 at 26/50: job 5020 idled 09:56-12:45Z on a stale NFS lookup of the archived turn-026 dir; dir moved back, loop resumed, nothing charged. L3 (5021) still pending."
   }
  ],
  "jobs": [
