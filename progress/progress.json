@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T04:28Z",
+ "updated": "2026-11-26T04:31Z",
  "phase": "B",
- "now": "Waiting for Codex quota reset (28 Nov 18:05). B12 seed 1 done; seeds 2-5 follow their L runs.",
+ "now": "L runs restarted 04:31Z. Laptop: L4 resume (33/50) then L5 rerun (19/50). Cluster: L2 and L3 released, pending on node availability.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -320,6 +320,10 @@
   {
    "time": "2026-11-26T04:28Z",
    "text": "B12 seed 1 dynamics finished on the laptop; result copied to cluster run root (sha 0b41c7a4)."
+  },
+  {
+   "time": "2026-11-26T04:31Z",
+   "text": "Owner added Codex credits; quota probe OK. Released 5020 (L2, 25/50) and 5021 (L3, 2/50; reuses complete turn-002 proposal); seed 2/3 Codex loops restarted. Laptop: L4 resumed at 33/50 (04:31Z), L5 rerun from 19/50 follows."
   }
  ],
  "jobs": [
