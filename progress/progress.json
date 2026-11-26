@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-26T15:09Z",
+ "updated": "2026-11-26T15:10Z",
  "phase": "B",
  "now": "Laptop: B12 dynamics seeds 4, 5. Cluster: L2 26/50 (job 5020), L3 queued (5021). L4, L5 final.",
  "deadline": "2026-11-28",
@@ -100,7 +100,7 @@
    "phase": "B",
    "name": "Search runs",
    "status": "doing",
-   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97. Re-running: L2 from 25 (5020), L3 (5021), L4 from 12 (laptop), L5 from 19 (laptop, original 65.27 % archived)."
+   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97, L4 64.07, L5 65.27 (rerun; archived original also 65.27). Running: L2 26/50 (5020), L3 2/50 queued (5021)."
   },
   {
    "id": "B10",
