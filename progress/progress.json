@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T12:36Z",
+ "updated": "2026-11-26T15:09Z",
  "phase": "B",
- "now": "Codex limit until 14:43. L5 49/50, L2 26/50 (turn 026 waiting), L3 queued.",
+ "now": "Laptop: B12 dynamics seeds 4, 5. Cluster: L2 26/50 (job 5020), L3 queued (5021). L4, L5 final.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -121,7 +121,7 @@
    "phase": "B",
    "name": "Representation and dynamics",
    "status": "doing",
-   "note": "Seed 1 done on laptop (1.1 h; measured): summed-view ridge reproduces dev CV for O/T/C/L; firing O 24 Hz vs searched ~55 Hz; P2 r2 0.65-0.69. Copied to cluster runs/1. Seeds 2-5 wait for their L runs (5016 held)."
+   "note": "Seed 1 done (laptop). Seeds 4, 5 running on laptop from 15:10Z; seeds 2, 3 wait for L2/L3."
   }
  ],
  "log": [
@@ -332,6 +332,10 @@
   {
    "time": "2026-11-26T12:36Z",
    "text": "L5 rerun at 49/50 (turn 049 waiting on Codex limit until 14:43). L2 at 26/50: job 5020 idled 09:56-12:45Z on a stale NFS lookup of the archived turn-026 dir; dir moved back, loop resumed, nothing charged. L3 (5021) still pending."
+  },
+  {
+   "time": "2026-11-26T15:09Z",
+   "text": "L5 rerun complete 14:56Z: selected index 44, dev CV 65.27% (measured; archived original also 65.27%). L4/L5 cluster copies verified by sha256. Job 5016 cancelled; B12 dynamics seeds 4, 5 running on the laptop."
   }
  ],
  "jobs": [
