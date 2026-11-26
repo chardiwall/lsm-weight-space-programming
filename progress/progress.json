@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-25T19:21Z",
+ "updated": "2026-11-26T03:21Z",
  "phase": "B",
- "now": "Fixed a Codex-loop bug: after a usage-limit wait, resumed turns ran read-only and could not write patch.json; long limits also outlasted the retry window. 5 L evaluations were lost (L5 x2, L2, L4, + one caught). Each affected L run restarts by exact ledger replay from its first lost index. Laptop: L4 resumed (12/50), then L5 rerun from 19. Cluster: L2 (5020) and L3 (5021) queued behind another user's jobs.",
+ "now": "PAUSED on Codex quota: exhausted until 28 Nov 18:05 (shared with your own Codex sessions). All L runs stopped/held with nothing charged: L2 25/50, L3 2/50, L4 33/50, L5 rerun from 19. Meanwhile B12 dynamics seed 1 runs on the laptop. Everything restarts automatically-by-me after the reset.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -312,12 +312,16 @@
   {
    "time": "2026-11-25T19:21Z",
    "text": "Codex resume bug fixed (read-only sandbox, 3 h retry window); 5 lost L evaluations; L2/L3 resubmitted as 5020/5021; L4/L5 resume on the laptop."
+  },
+  {
+   "time": "2026-11-26T03:21Z",
+   "text": "Codex quota exhausted until 28 Nov 18:05; L paused without charged turns; dynamics seed 1 on the laptop."
   }
  ],
  "jobs": [
-  "5020 L2 (resume from 25) pending",
-  "5021 L3 (resume from 2) pending",
-  "5015/5016 B12 dynamics seeds 1, 5 held",
-  "LOCAL RTX 4070: L4 resume from 12, then L5 rerun from 19"
+  "5020 L2 HELD (Codex quota)",
+  "5021 L3 HELD (Codex quota)",
+  "5016 dynamics seed 5 held (needs L5 rerun)",
+  "LOCAL RTX 4070: B12 dynamics seed 1"
  ]
 }
