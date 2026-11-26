@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T22:21Z",
+ "updated": "2026-11-26T23:51Z",
  "phase": "B",
- "now": "L3 12/50 on spark-c3d8 (job 5021). Laptop: B12 dynamics seed 4, then 5, 2, 3. Then B10 test unlock.",
+ "now": "L3 26/50 waiting for Codex limit (03:00Z). Laptop: B12 dynamics. Then B10.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -367,6 +367,10 @@
   {
    "time": "2026-11-26T22:21Z",
    "text": "L2 complete 22:15Z (job 5020, 14.96 h incl. idle): selected index 2, dev CV 63.23% (measured; T2 62.95%), 50/50 ok. Dynamics seeds 2, 3 queued on the laptop after 4, 5 (systemd lsm-dyn23)."
+  },
+  {
+   "time": "2026-11-26T23:51Z",
+   "text": "L3 at 26/50; Codex usage limit at turn 026 (~22:50Z), retry at 03:00Z 27 Nov; loop waits, nothing charged."
   }
  ],
  "jobs": [
