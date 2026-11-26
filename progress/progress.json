@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T03:21Z",
+ "updated": "2026-11-26T04:28Z",
  "phase": "B",
- "now": "PAUSED on Codex quota: exhausted until 28 Nov 18:05 (shared with your own Codex sessions). All L runs stopped/held with nothing charged: L2 25/50, L3 2/50, L4 33/50, L5 rerun from 19. Meanwhile B12 dynamics seed 1 runs on the laptop. Everything restarts automatically-by-me after the reset.",
+ "now": "Waiting for Codex quota reset (28 Nov 18:05). B12 seed 1 done; seeds 2-5 follow their L runs.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -121,7 +121,7 @@
    "phase": "B",
    "name": "Representation and dynamics",
    "status": "doing",
-   "note": "slurm/dynamics.sbatch added; seeds 1, 5 submitted (5015, 5016), queued behind L3."
+   "note": "Seed 1 done on laptop (1.1 h; measured): summed-view ridge reproduces dev CV for O/T/C/L; firing O 24 Hz vs searched ~55 Hz; P2 r2 0.65-0.69. Copied to cluster runs/1. Seeds 2-5 wait for their L runs (5016 held)."
   }
  ],
  "log": [
@@ -316,6 +316,10 @@
   {
    "time": "2026-11-26T03:21Z",
    "text": "Codex quota exhausted until 28 Nov 18:05; L paused without charged turns; dynamics seed 1 on the laptop."
+  },
+  {
+   "time": "2026-11-26T04:28Z",
+   "text": "B12 seed 1 dynamics finished on the laptop; result copied to cluster run root (sha 0b41c7a4)."
   }
  ],
  "jobs": [
