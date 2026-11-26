@@ -1,0 +1,213 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\newcommand{\pending}[1]{\textbf{[Pending: #1]}}
+
+% Supervisor TL;DR. Set to \supervisorfalse (or delete the block) before submission.
+\newif\ifsupervisor
+\supervisortrue
+
+\title{What Does a Language Model Change When It Programs a Spiking Reservoir?}
+\author{\IEEEauthorblockN{\pending{author names and affiliations}}}
+\begin{document}
+\maketitle
+
+\ifsupervisor
+\noindent\fcolorbox{black}{yellow!15}{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{\small
+\textbf{TL;DR for supervisors (remove before submission).}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Question.} Given the same 12-evaluation budget as random search, can an LLM design a better 10,000-neuron spiking reservoir for DVS Gesture, and what does it change?
+\item \textbf{Result.} LLM 66.8\%, random search 61.1\%, raw input counts 62.0\% on 4 held-out subjects (208 recordings). The gap is not significant ($p=0.088$).
+\item \textbf{What it changed.} The LLM kept a stronger input and a faster membrane ($\tau_m$ 20$\to$6\,ms). It did not keep any recurrent-weight edit.
+\item \textbf{Why the liquid looks weak.} Post-hoc probes point to a readout limit rather than compression: the liquid keeps most input class information ($R^2\approx0.7$) and adds to it (+8.7 points when concatenated), but ridge is data-limited.
+\item \textbf{Status of the follow-up.} 500-neuron, recurrent-only study is running: dev CV, tuned baseline 62.9--64.8\%, finished edit arms 0.3--1.0 points above it so far. Official test not yet scored.
+\item \textbf{Ask.} Is an honest exploratory paper with a non-significant main result right for NICE 2027?
+\end{itemize}}}
+\par\medskip
+\fi
+
+\begin{abstract}
+Liquid state machines classify event streams with a fixed spiking circuit and a trained linear readout, so their accuracy depends on how the circuit is designed. We test whether a large language model (LLM) can do that design better than random search when both receive the same budget of 12 scored evaluations. On DVS Gesture, with a 10,000-neuron reservoir, the LLM's design classified 139 of 208 recordings from four held-out subjects (66.8\%), random search 127 (61.1\%) and a reservoir-free readout of event counts 129 (62.0\%). The difference between the LLM and random search is not significant ($p=0.088$). The LLM improved the reservoir by raising input gain and shortening the membrane time constant, and kept none of its edits to recurrent weights. Post-hoc decoding probes suggest that the reservoir does not discard gesture information. Instead, a linear readout trained on 682 recordings cannot fully use it. These results locate the LLM's benefit in the circuit's operating point and motivate a controlled test of recurrent-weight edits, which we outline.
+\end{abstract}
+
+\begin{IEEEkeywords}
+liquid state machine, reservoir computing, large language models, event cameras, neuromorphic computing
+\end{IEEEkeywords}
+
+\section{Introduction}
+A liquid state machine (LSM) turns an input stream into the activity of a fixed recurrent spiking network and trains only a readout on that activity \cite{maass2002}. This makes LSMs attractive for neuromorphic hardware, because the circuit never needs on-chip training. The price is that the circuit must be designed well in advance. In practice its weights are drawn at random and a handful of parameters are tuned by hand or by search.
+
+Recent work shows that LLMs can read and write the weights of small neural networks directly, guided only by scored feedback \cite{takehi2026}. A spiking reservoir is a natural target for this \emph{weight-space programming}: it is never trained by gradients, and its quality is cheap to score once a readout is refitted. If an LLM can bring prior knowledge about dynamics, such as excitation--inhibition balance or time constants, it might find good circuits in fewer evaluations than blind search.
+
+We run this test on DVS Gesture \cite{amir2017} and ask two questions. First, under a fixed evaluation budget, what does an LLM change in a spiking reservoir, and does its design beat random search on held-out subjects? Second, why does a random reservoir barely beat a readout of raw event counts? A reservoir can fail by \emph{compressing} away the cues that separate gestures, or the cues can survive while a \emph{readout limit} prevents a linear decoder from using them. These failure modes call for different fixes: changing the circuit helps the first, while changing the decoder or adding data helps the second.
+
+Our contributions are:
+\begin{itemize}
+\item A budget-matched comparison of LLM programming and random search for a 10,000-neuron spiking reservoir, with every candidate's readout refitted.
+\item An analysis of the LLM's search trajectory, showing that its gains came from the operating point, not from recurrent weights.
+\item Five decoding probes that separate compression from a readout limit, applied to the recorded states.
+\item A preregistered protocol for testing recurrent-only edits against matched non-LLM search.
+\end{itemize}
+The results are exploratory: one task, one LLM run per arm and four confirmation subjects.
+
+\section{Related Work}
+\textbf{Reservoir design.} Maass et al.\ separated the liquid's ability to make inputs distinguishable from the readout's ability to use that separation \cite{maass2002}. Performance depends strongly on the circuit's parameters and operating regime \cite{legenstein2007}, and the computational capacity of a dynamical system can be measured by what functions of past input it supports \cite{dambre2012}. Extended LSMs improve speech recognition by changing inhibition and neuron dynamics \cite{deckers2022}. For DVS Gesture, Xiao et al.\ combined heuristic reservoir tuning with a convolutional front end \cite{xiao2022}; their input pipeline and evaluation protocol differ from ours, so we do not compare accuracies directly.
+
+\textbf{Automated search.} Evolutionary and surrogate-assisted methods have tuned LSM hyperparameters and architectures \cite{zhou2020}, and evolutionary optimization has been used to design neuromorphic networks, including reservoirs \cite{schuman2020}. These methods search a predefined space. An LLM instead proposes programs, so it can express structured changes that no predefined parameterization contains \cite{takehi2026}. Our question is whether that freedom helps when evaluations are scarce.
+
+\section{Methods}
+\subsection{Data and splits}
+We used the 11 gesture classes of DVS Gesture \cite{amir2017} and split its training release by subject. Search-train has 682 recordings from 15 subjects and fits every readout. Selection has 187 recordings from 4 subjects and scores candidates during search. Confirmation has 208 recordings from 4 further subjects and scores each arm's final choice once. The official test release was never opened.
+
+Events were downsampled by four to a $32\times32$ grid with separate ON and OFF channels (2,048 inputs) and delivered on a 1\,ms clock. Each recording gave four views of up to 2,000\,ms.
+
+\subsection{Reservoir and readout}
+The reservoir has 10,000 leaky integrate-and-fire neurons (8,000 excitatory, 2,000 inhibitory) with current-based exponential synapses. Let $I_t$ and $v_t$ be the synaptic drive and membrane voltage relative to rest. Between spikes, with $\Delta t = 1$\,ms,
+\begin{align}
+\beta_a &= e^{-\Delta t/\tau_a},\quad a\in\{m,s\},\qquad I_{t+1} = \beta_s I_t,\\
+v_{t+1} &= \beta_m v_t + \frac{\tau_s}{\tau_s-\tau_m}(\beta_s-\beta_m)\,I_t ,
+\end{align}
+which is the exact solution of the linear membrane equation over one step. Input spikes and recurrent spikes, delayed by 2\,ms, add $W_{\mathrm{in}}$ and $W_{\mathrm{rec}}$ columns to $I_t$. A neuron fires when $v_t$ crosses threshold 1, resets to 0 and is refractory for 2\,ms.
+
+Spikes were filtered with a 20\,ms exponential kernel and averaged over four equal windows per view, giving $4\times4\times10{,}000 = 160{,}000$ features per recording. Every candidate got its own ridge readout on standardized features, with the penalty chosen by subject-grouped cross-validation on search-train.
+
+\subsection{Search arms}
+\textbf{A0 (input only)} skips the reservoir: ridge on binned event counts, choosing 1--16 bins and raw or $\log(1+x)$ counts. \textbf{A1 (random search)} samples 12 configurations of connection probability, gains and time constants. \textbf{A2 (LLM)} uses GPT-6 Astra through the Codex command-line tool. In each turn, it reads the previous programs and scores and writes a Python function that returns $W_{\mathrm{in}}$, $W_{\mathrm{rec}}$, $\tau_m$, $\tau_s$ and threshold. A revision is kept only if it improves selection accuracy. Both reservoir arms had 12 evaluations. The arms differ in their search spaces as well as their proposal strategy, so this comparison measures the two procedures as a whole.
+
+\subsection{Statistics}
+We report recording-level accuracy with Wilson 95\% intervals and compare arms with the exact McNemar test on discordant recordings \cite{mcnemar1947}. Recordings from one subject are not independent, so we also show per-subject accuracy.
+
+\subsection{Decoding probes}
+On search-train only, with 5 subject-grouped folds and every transform fitted on training folds, we compare the input features with the A1 and A2 liquids:
+\begin{enumerate}
+\item \textbf{P1 Added value:} ridge on input alone versus input and liquid concatenated.
+\item \textbf{P2 Reconstruction:} held-out $R^2$ for predicting the input classifier's class scores from the liquid.
+\item \textbf{P3 Nonlinear readout:} $k$-nearest neighbours and RBF kernel ridge versus linear ridge.
+\item \textbf{P4 Data limits:} accuracy versus PCA width (16--512) and versus the number of training subjects (5--12).
+\item \textbf{P5 Pooling:} four time windows versus their sum.
+\end{enumerate}
+We call a liquid \emph{compressive} if it adds nothing in P1 and reconstructs the input poorly in P2. We call it \emph{readout-limited} if P1 shows a gain and P3 or P4 shows that a better decoder or more data helps. Otherwise the result is unresolved. We also report the participation ratio and effective rank \cite{roy2007} of the feature covariance, which describe how variance spreads across directions but not whether it is useful.
+
+\section{Results}
+\subsection{Accuracy}
+\begin{table}[t]
+\centering
+\caption{Pilot accuracy. Selection guided the search and is optimistic. Confirmation used four unseen subjects, once per arm.}
+\label{tab:pilot}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Arm & Selection & Confirmation & 95\% CI \\
+\midrule
+A0 input only & 64.7\% & 129/208 (62.0\%) & 55.3--68.3 \\
+A1 random search & 62.0\% & 127/208 (61.1\%) & 54.3--67.4 \\
+A2 LLM & 70.1\% & 139/208 (66.8\%) & 60.2--72.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The LLM's design was the most accurate on confirmation, 5.8 points above random search (Table~\ref{tab:pilot}). It was correct on 27 recordings that random search missed, and wrong on 15 that random search got right ($p=0.088$). Random search did not beat the reservoir-free baseline. Per-subject scores (Fig.~\ref{fig:confirmation}) vary by more than the gap between arms, so four subjects cannot settle the comparison.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confirmation}
+\caption{Confirmation accuracy per arm (Wilson 95\% intervals) and per subject.}
+\label{fig:confirmation}
+\end{figure}
+
+\subsection{What the LLM changed}
+The LLM kept five of its twelve revisions (Fig.~\ref{fig:trajectory}). One raised input gain by 1.5$\times$. Four shortened the membrane time constant from 20 to 10, 7.5 and finally 6\,ms. It also tried halving and increasing the recurrent gain, but neither change improved selection accuracy, so the final design kept its initial recurrent matrix. The result fired less than the random-search winner (72 vs.\ 106\,Hz per neuron) and cost slightly less compute (9.9 vs.\ 11.5 GPU-hours, excluding LLM inference). The LLM therefore improved the reservoir by moving its operating point: more drive, integrated over a shorter window.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{trajectory}
+\caption{Selection accuracy per evaluation. Filled LLM markers are kept revisions, labelled with the change.}
+\label{fig:trajectory}
+\end{figure}
+
+\subsection{Compression or readout limit?}
+\begin{table}[t]
+\centering
+\caption{Post-hoc probes on search-train (5-fold subject-grouped CV, \% accuracy).}
+\label{tab:probes}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Input & A1 liquid & A2 liquid \\
+\midrule
+Linear ridge & 56.3 & 59.4 & 65.3 \\
+P1 input + liquid & 60.0\textsuperscript{a} & 63.8 & 68.6 \\
+P2 $R^2$ to input scores & -- & 0.70 & 0.72 \\
+P3 RBF kernel ridge & 62.2 & 63.3 & 65.0 \\
+P3 $k$-NN & 58.7 & 49.4 & 57.6 \\
+P4 5 / 12 training subjects & -- & 54.9 / 59.4 & 57.7 / 65.3 \\
+P5 one summed window & -- & 63.1 & 67.2 \\
+\midrule
+Participation ratio & 14.5 & 1.5 & 10.1 \\
+Effective rank & 533 & 319 & 405 \\
+\bottomrule
+\multicolumn{4}{@{}l}{\footnotesize \textsuperscript{a}Input alone under the same scaling as the concatenation.}
+\end{tabular}
+\end{table}
+
+Neither liquid behaves like a compressor (Table~\ref{tab:probes}). Both reconstruct about 70\% of the variance in the input classifier's scores, and both add accuracy when concatenated with the input: +3.8 points for A1 and +8.7 for A2. For the LLM's liquid, accuracy was still rising when the last training subjects were added (P4, Fig.~\ref{fig:probes}), so by our rule it is readout-limited. For the random liquid the result is unresolved: it adds information, but neither a nonlinear readout nor more data helped. Summing the four time windows improved both liquids (P5), which shows that the pilot's feature pooling, not only the circuit, cost accuracy.
+
+The covariance spectra (Fig.~\ref{fig:spectrum}) show why a low-dimensional summary can mislead. The random liquid concentrates its variance in very few directions (participation ratio 1.5), yet it still decodes better than the input. Concentrated variance is not the same as lost information.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{probes}
+\caption{Decoding accuracy for input and liquid features across probes P1--P4.}
+\label{fig:probes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{spectrum}
+\caption{Normalized covariance eigenvalue spectra on the same search-train recordings.}
+\label{fig:spectrum}
+\end{figure}
+
+\section{Discussion}
+Given the freedom to rewrite the whole reservoir, the LLM did not use it to restructure the recurrent weights. It went for the two parameters that most directly control how much input reaches the network and how long it is remembered. This is a reasonable strategy when only twelve evaluations are available, and it is the strategy a careful human would try first. It also means the pilot says nothing yet about weight-space programming in the strict sense.
+
+The probes point to the readout as a bottleneck that is at least as important as the circuit. The liquids keep most input information and add to it, but a linear decoder fitted on 682 recordings from 15 subjects cannot use 160,000 features fully. Better pooling alone recovered 2--4 points. This changes what a fair test of reservoir edits must control. Any edit is judged through a data-limited readout, so its effect will be small and noisy unless the readout and its features are held fixed and the evaluation uses many subjects.
+
+\textbf{Limitations.} All probe analyses are post hoc. Each arm ran once with one seed, and confirmation used four subjects, so the confidence intervals overlap widely. The arms differ in search space as well as proposal strategy. The LLM is a closed model whose behaviour may change over time; all prompts and programs are logged. The P4 evidence for a readout limit rests on a 1.7-point rise at the largest subject count, close to our threshold. The input baseline and the liquids pool time differently, which complicates the comparison between them.
+
+\section{Follow-Up: Recurrent-Only Edits}
+We designed a follow-up that isolates recurrent weights. It uses a 500-neuron reconstruction of the Maass reservoir \cite{maass2002}, five paired seeds and the whole training release for 5-fold subject-grouped development. The comparison point is the reservoir after tuning its global input and recurrent gains. From that point, four arms may change only recurrent-weight magnitudes, with one shared edit format and 50 evaluations each: CMA-ES over the four connection-class gains, random edits, hill-climbing and LLM edits. The primary outcome is the LLM's gain over the tuned reservoir on the official test release, scored once after the protocol is frozen. Success requires at least 3 points with a 95\% lower bound above zero. LLM-specific credit additionally requires beating the other three arms. \pending{final follow-up results, if available at camera-ready}.
+
+\section{Conclusion}
+With twelve evaluations, an LLM designed a spiking reservoir that scored 5.8 points above random search on four unseen subjects, a difference that is not yet significant. It achieved this by tuning input gain and membrane time constant, not by editing recurrent weights. Decoding probes indicate that the reservoir keeps gesture information that a linear readout cannot fully use. Both findings shape the next test: recurrent edits must be compared against a tuned operating point, through a readout whose limits are known.
+
+\section*{Reproducibility}
+\pending{repository link, immutable run identifiers and logs}. Scientific Agent Skills supported critical appraisal of the study design \cite{kassis2026}.
+
+\begin{thebibliography}{00}
+\bibitem{amir2017}
+A. Amir \emph{et al.}, ``A low power, fully event-based gesture recognition system,'' in \emph{Proc. IEEE CVPR}, 2017, pp. 7243--7252.
+\bibitem{maass2002}
+W. Maass, T. Natschl\"ager, and H. Markram, ``Real-time computing without stable states: A new framework for neural computation based on perturbations,'' \emph{Neural Computation}, vol. 14, no. 11, pp. 2531--2560, 2002, doi: 10.1162/089976602760407955.
+\bibitem{takehi2026}
+R. Takehi, J. Teoh, A. Zhang, and O. Khattab, ``Sparks of weight-space programming: LLMs can natively read \& write neural network weights,'' technical blog, Nov. 2026. [Online]. Available: \url{https://rikiyat.github.io/blog/weight-space-programming/}
+\bibitem{legenstein2007}
+R. Legenstein and W. Maass, ``Edge of chaos and prediction of computational performance for neural circuit models,'' \emph{Neural Networks}, vol. 20, no. 3, pp. 323--334, 2007, doi: 10.1016/j.neunet.2007.04.017.
+\bibitem{dambre2012}
+J. Dambre, D. Verstraeten, B. Schrauwen, and S. Massar, ``Information processing capacity of dynamical systems,'' \emph{Scientific Reports}, vol. 2, art. 514, 2012, doi: 10.1038/srep00514.
+\bibitem{deckers2022}
+L. Deckers, I. J. Tsang, W. Van Leekwijck, and S. Latr\'e, ``Extended liquid state machines for speech recognition,'' \emph{Frontiers in Neuroscience}, vol. 16, art. 1023470, 2022, doi: 10.3389/fnins.2022.1023470.
+\bibitem{xiao2022}
+X. Xiao \emph{et al.}, ``Dynamic vision sensor based gesture recognition using liquid state machine,'' in \emph{Proc. ICANN}, 2022, pp. 618--629, doi: 10.1007/978-3-031-15934-3\_51.
+\bibitem{zhou2020}
+Y. Zhou, Y. Jin, and J. Ding, ``Surrogate-assisted evolutionary search of spiking neural architectures in liquid state machines,'' \emph{Neurocomputing}, vol. 406, pp. 12--23, 2020, doi: 10.1016/j.neucom.2020.04.079.
+\bibitem{schuman2020}
+C. D. Schuman \emph{et al.}, ``Evolutionary optimization for neuromorphic systems,'' in \emph{Proc. NICE}, 2020, doi: 10.1145/3381755.3381758.
+\bibitem{mcnemar1947}
+Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \emph{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947, doi: 10.1007/BF02295996.
+\bibitem{roy2007}
+O. Roy and M. Vetterli, ``The effective rank: A measure of effective dimensionality,'' in \emph{Proc. EUSIPCO}, 2007.
+\bibitem{kassis2026}
+T. Kassis, V. Agarwal, Y. He, D. Patel, and A. M. Brueckner, ``Scientific Agent Skills: A library of procedural knowledge for research agents,'' arXiv:2609.00065, 2026.
+\end{thebibliography}
+\end{document}
