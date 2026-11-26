@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T04:31Z",
+ "updated": "2026-11-26T06:34Z",
  "phase": "B",
- "now": "L runs restarted 04:31Z. Laptop: L4 resume (33/50) then L5 rerun (19/50). Cluster: L2 and L3 released, pending on node availability.",
+ "now": "Codex usage limit until 09:29; L5 turn 025 waiting. L4 done (64.07%). L2/L3 pending on cluster.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -324,6 +324,10 @@
   {
    "time": "2026-11-26T04:31Z",
    "text": "Owner added Codex credits; quota probe OK. Released 5020 (L2, 25/50) and 5021 (L3, 2/50; reuses complete turn-002 proposal); seed 2/3 Codex loops restarted. Laptop: L4 resumed at 33/50 (04:31Z), L5 rerun from 19/50 follows."
+  },
+  {
+   "time": "2026-11-26T06:34Z",
+   "text": "L4 complete 05:32Z: selected index 33, dev CV 64.07% (measured). L5 rerun at 25/50; Codex usage limit hit 05:42Z on turn 025 (retry at 09:29); loop is waiting and resumes the same thread, nothing charged. L2/L3 cluster jobs still pending (nodes busy)."
   }
  ],
  "jobs": [
