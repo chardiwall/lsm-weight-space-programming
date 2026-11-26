@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T22:00Z",
+ "updated": "2026-11-26T22:21Z",
  "phase": "B",
- "now": "Cluster: L2 43/50 (5020, spark-91d0), L3 3/50 (5021, spark-c3d8), Codex loops as systemd user services. Laptop: B12 dynamics seed 4 then 5.",
+ "now": "L3 12/50 on spark-c3d8 (job 5021). Laptop: B12 dynamics seed 4, then 5, 2, 3. Then B10 test unlock.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -100,7 +100,7 @@
    "phase": "B",
    "name": "Search runs",
    "status": "doing",
-   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97, L4 64.07, L5 65.27 (rerun; archived original also 65.27). Running: L2 26/50 (5020), L3 2/50 queued (5021)."
+   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97, L2 63.23, L4 64.07, L5 65.27 (rerun; archived original also 65.27). Running: L3 12/50 (5021, spark-c3d8)."
   },
   {
    "id": "B10",
@@ -363,12 +363,15 @@
   {
    "time": "2026-11-26T22:00Z",
    "text": "Laptop Codex loops and dynamics chain died with the previous Claude session ~15:36Z; L2 (43/50, job 5020) and L3 (3/50, job 5021 started 19:20Z on spark-c3d8) idled until 21:55Z. Restarted as systemd user services; turns 043 / 003 started, nothing charged. Seed-4 dynamics restarted."
+  },
+  {
+   "time": "2026-11-26T22:21Z",
+   "text": "L2 complete 22:15Z (job 5020, 14.96 h incl. idle): selected index 2, dev CV 63.23% (measured; T2 62.95%), 50/50 ok. Dynamics seeds 2, 3 queued on the laptop after 4, 5 (systemd lsm-dyn23)."
   }
  ],
  "jobs": [
-  "5020 L2 RUNNING spark-91d0 (43/50)",
-  "5021 L3 RUNNING spark-c3d8 (3/50)",
-  "LOCAL RTX 4070: B12 dynamics seeds 4 then 5",
+  "5021 L3 RUNNING spark-c3d8",
+  "LOCAL RTX 4070: B12 dynamics seeds 4, 5, 2, then 3 (after L3)",
   "dual-rtx: SC1 scheduler waiting (detached; checks every 30 min; launches 4k on GPU0, 10k on GPU1 once no GPU process runs). Not monitored from here after 20:25Z; see HANDOVER.md there."
  ]
 }
