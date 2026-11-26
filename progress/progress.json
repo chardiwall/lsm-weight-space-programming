@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T15:10Z",
+ "updated": "2026-11-26T22:00Z",
  "phase": "B",
- "now": "Laptop: B12 dynamics seeds 4, 5. Cluster: L2 26/50 (job 5020), L3 queued (5021). L4, L5 final.",
+ "now": "Cluster: L2 43/50 (5020, spark-91d0), L3 3/50 (5021, spark-c3d8), Codex loops as systemd user services. Laptop: B12 dynamics seed 4 then 5.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -351,13 +351,17 @@
   {
    "time": "2026-11-26T15:09Z",
    "text": "L5 rerun complete 14:56Z: selected index 44, dev CV 65.27% (measured; archived original also 65.27%). L4/L5 cluster copies verified by sha256. Job 5016 cancelled; B12 dynamics seeds 4, 5 running on the laptop."
+  },
+  {
+   "time": "2026-11-26T22:00Z",
+   "text": "Laptop Codex loops and dynamics chain died with the previous Claude session ~15:36Z; L2 (43/50, job 5020) and L3 (3/50, job 5021 started 19:20Z on spark-c3d8) idled until 21:55Z. Restarted as systemd user services; turns 043 / 003 started, nothing charged. Seed-4 dynamics restarted."
   }
  ],
  "jobs": [
-  "5020 L2 RUNNING spark-91d0 (26/50)",
-  "5021 L3 PENDING (cluster nodes busy)",
-  "LOCAL RTX 4070: B12 dynamics seeds 4 then 5",
   "dual-rtx GPU0: side study SC1, 4,000-neuron M/K/W (shared GPU with another user's JEPA cache jobs)",
-  "dual-rtx GPU1: side study SC1, 10,000-neuron M/K/W"
+  "dual-rtx GPU1: side study SC1, 10,000-neuron M/K/W",
+  "5020 L2 RUNNING spark-91d0 (43/50)",
+  "5021 L3 RUNNING spark-c3d8 (3/50)",
+  "LOCAL RTX 4070: B12 dynamics seeds 4 then 5"
  ]
 }
