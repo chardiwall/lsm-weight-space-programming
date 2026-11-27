@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-27T15:09Z",
+ "updated": "2026-11-27T15:17Z",
  "phase": "B",
- "now": "B10: test-set download 5033 running on spark-c3d8 (started 15:08Z). B12 dynamics 5028-5031 still queued; cluster full.",
+ "now": "B10: scoring job 5034 queued for spark-c3d8 GPU (held by another user). B12 dynamics 5028-5031 queued.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 47.0,
  "gpu_hours_cap": 300,
@@ -107,7 +107,7 @@
    "phase": "B",
    "name": "Single test unlock",
    "status": "doing",
-   "note": "Test archive downloading (job 5032, Zenodo route as 3794). Then commit test_unlocked, snapshot, slurm/test.sbatch on spark-c3d8."
+   "note": "Test downloaded (5033: md5 OK, sha256 c6bfdf58..., 264 recordings). test_unlocked committed (52c369c). Scoring job 5034 queued on spark-c3d8."
   },
   {
    "id": "B11",
@@ -395,10 +395,14 @@
   {
    "time": "2026-11-27T15:09Z",
    "text": "5032 waited ~11 h: its 4 GB request didn't fit c3d8's 3.2 GB unallocated; lowered to 3 GB, it then failed instantly (sbatch --wrap runs /bin/sh, no pipefail). Resubmitted as bash script 5033, running."
+  },
+  {
+   "time": "2026-11-27T15:17Z",
+   "text": "Test archive downloaded (5033, 4 min): md5 matches Tonic, 264 recordings, sha256 c6bfdf58...; committed test_unlocked (52c369c); snapshot 52c369c3a98f8bc3; scoring job 5034 submitted."
   }
  ],
  "jobs": [
-  "5033 B10 test download (CPU, spark-c3d8)",
+  "5034 B10 test scoring (spark-c3d8, queued)",
   "5028-5031 B12 dynamics seeds 2-5",
   "dual-rtx: SC1 scheduler restarted 11:44Z after reboot, waiting for free GPUs (1 other-user GPU job); resumes at fold 1 (4k) and fold-0 S2M (10k)."
  ]
