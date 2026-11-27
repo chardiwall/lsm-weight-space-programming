@@ -137,6 +137,6 @@
   "matmul_precision": "highest"
  },
  "analysis_rule": "Primary L - T, recording-level official-test accuracy averaged over seeds, hierarchical bootstrap (subjects then seeds, n = 10000, seed 20261124, percentile 95 %). Success: estimate >= +3 points and lower bound > 0; inconclusive: estimate >= +3 and bound <= 0; negative: estimate < +3. LLM-specific credit also needs L > C, H, R by one-sided bootstrap p with Holm over three.",
- "test_unlocked": false,
+ "test_unlocked": true,
  "execution_note": "Runs may execute on spark-91d0 (GB10) or the owner workstation (RTX 4070); float64 results matched bit-for-bit on O seed 1."
 }
