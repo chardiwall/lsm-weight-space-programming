@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-26T23:51Z",
+ "updated": "2026-11-27T04:16Z",
  "phase": "B",
- "now": "L3 26/50 waiting for Codex limit (03:00Z). Laptop: B12 dynamics. Then B10.",
+ "now": "B10: downloading the official test archive (job 5032). B12 dynamics seeds 2-5 on Slurm (5028-5031).",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -99,15 +99,15 @@
    "id": "B9",
    "phase": "B",
    "name": "Search runs",
-   "status": "doing",
-   "note": "Done (dev CV %, measured): all C/R/H; L1 63.97, L2 63.23, L4 64.07, L5 65.27 (rerun; archived original also 65.27). Running: L3 12/50 (5021, spark-c3d8)."
+   "status": "done",
+   "note": "Dev CV % (measured), seeds 1-5. C 64.07 63.51 64.16 63.79 65.09; R 63.60 63.32 63.79 63.88 65.18; H 63.79 63.32 64.35 63.97 65.27; L 63.97 63.23 64.25 64.07 65.27."
   },
   {
    "id": "B10",
    "phase": "B",
    "name": "Single test unlock",
    "status": "doing",
-   "note": "scripts/run_test.py written; refuses before unlock (tested). Runs after B9"
+   "note": "Test archive downloading (job 5032, Zenodo route as 3794). Then commit test_unlocked, snapshot, slurm/test.sbatch on spark-c3d8."
   },
   {
    "id": "B11",
@@ -371,11 +371,15 @@
   {
    "time": "2026-11-26T23:51Z",
    "text": "L3 at 26/50; Codex usage limit at turn 026 (~22:50Z), retry at 03:00Z 27 Nov; loop waits, nothing charged."
+  },
+  {
+   "time": "2026-11-27T04:16Z",
+   "text": "L3 complete 04:10Z (job 5021, 8.85 h): selected index 48, dev CV 64.25% (measured; T3 63.32%), 50/50 ok. All L runs final. Laptop dynamics thrashing (swap full, Chrome 12 GB): stopped; B12 seeds 2-5 moved to Slurm 5028-5031 (snapshot ea6fae59). B10 started: test archive download via Tonic/Zenodo, CPU job 5032 on spark-c3d8."
   }
  ],
  "jobs": [
-  "5021 L3 RUNNING spark-c3d8",
-  "LOCAL RTX 4070: B12 dynamics seeds 4, 5, 2, then 3 (after L3)",
+  "5032 B10 test download (CPU, spark-c3d8)",
+  "5028-5031 B12 dynamics seeds 2-5",
   "dual-rtx: SC1 scheduler waiting (detached; checks every 30 min; launches 4k on GPU0, 10k on GPU1 once no GPU process runs). Not monitored from here after 20:25Z; see HANDOVER.md there."
  ]
 }
