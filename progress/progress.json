@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-27T08:16Z",
+ "updated": "2026-11-27T08:17Z",
  "phase": "B",
  "now": "Waiting: all three Spark GPU nodes are allocated by other users' jobs (hidden from squeue). B10 test download 5032 and B12 dynamics 5028-5031 are queued (reason Priority). Next: unlock test, snapshot, score.",
  "deadline": "2026-11-28",
- "gpu_hours_used": 13.8,
+ "gpu_hours_used": 47.0,
  "gpu_hours_cap": 300,
  "plan_changes": [
   "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending.",
@@ -379,6 +379,10 @@
   {
    "time": "2026-11-27T08:16Z",
    "text": "Cluster full since ~04:00Z; 5028-5032 pending on Priority, nothing hung."
+  },
+  {
+   "time": "2026-11-27T08:17Z",
+   "text": "GPU-h recomputed from sacct: 25 conf-* GPU jobs since 20 Nov = 47.04 GPU-h (measured allocation); laptop runs excluded."
   }
  ],
  "jobs": [
