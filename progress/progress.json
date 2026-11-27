@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-27T04:16Z",
+ "updated": "2026-11-27T08:16Z",
  "phase": "B",
- "now": "B10: downloading the official test archive (job 5032). B12 dynamics seeds 2-5 on Slurm (5028-5031).",
+ "now": "Waiting: all three Spark GPU nodes are allocated by other users' jobs (hidden from squeue). B10 test download 5032 and B12 dynamics 5028-5031 are queued (reason Priority). Next: unlock test, snapshot, score.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 13.8,
  "gpu_hours_cap": 300,
@@ -375,6 +375,10 @@
   {
    "time": "2026-11-27T04:16Z",
    "text": "L3 complete 04:10Z (job 5021, 8.85 h): selected index 48, dev CV 64.25% (measured; T3 63.32%), 50/50 ok. All L runs final. Laptop dynamics thrashing (swap full, Chrome 12 GB): stopped; B12 seeds 2-5 moved to Slurm 5028-5031 (snapshot ea6fae59). B10 started: test archive download via Tonic/Zenodo, CPU job 5032 on spark-c3d8."
+  },
+  {
+   "time": "2026-11-27T08:16Z",
+   "text": "Cluster full since ~04:00Z; 5028-5032 pending on Priority, nothing hung."
   }
  ],
  "jobs": [
