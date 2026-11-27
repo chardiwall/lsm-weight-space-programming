@@ -127,8 +127,8 @@
    "id": "SC1",
    "phase": "side",
    "name": "Side study: trained spiking conv front end vs Maass/Kaiser/Wijesinghe liquids",
-   "status": "todo",
-   "note": "Dev CV only (5 subject folds), test sealed. Arms per fold: raw counts, S1 conv->ridge, S2 conv->liquid (M/K/W at 10k and 4k)->ridge. Code committed in conference-paper/side_studies/dvsgesture_conv (22 tests). Scheduled on dual-rtx: starts when no other GPU job runs."
+   "status": "doing",
+   "note": "Dev CV only (5 subject folds), test sealed. Fold 0 of 5 done at 4k (231 held recordings, measured): raw 54.98, S1 conv 76.19, S2 Maass 67.53, Kaiser 66.23, Wijesinghe 83.98 %. Folds 1-4 and all 10k arms pending. Code: side_studies/dvsgesture_conv (22 tests)."
   }
  ],
  "log": [
@@ -385,6 +385,14 @@
    "text": "GPU-h recomputed from sacct: 25 conf-* GPU jobs since 20 Nov = 47.04 GPU-h (measured allocation); laptop runs excluded."
   },
   {
+   "time": "2026-11-27T11:45Z",
+   "text": "SC1 launched 05:20Z when the GPUs were free. Fold-0 conv: 30 epochs in 44 min, loss 1.03 -> 0.013, mean output rate 88 Hz, 0 silent channels (measured). 4k fold 0 (one fold only; McNemar exact on 231 recordings): raw 54.98 %, S1 76.19 % (vs raw p=2e-8), S2-Maass 67.53 % (vs S1 p=0.007, worse), S2-Kaiser 66.23 % (p=0.005, worse), S2-Wijesinghe 83.98 % (p=0.002, better). Calibrated g_in: M 0.0625 (13.7 Hz), K 0.03125 (18.2 Hz; 0 Hz at 0.0156), W 1.0 (39.9 Hz). Each 4k liquid arm took ~70 min."
+  },
+  {
+   "time": "2026-11-27T11:45Z",
+   "text": "dual-rtx rebooted 11:06Z (not by us): both runs and the scheduler died. 4k had just started fold-1 conv training; 10k was still running S2M-10000 for fold 0 (5.5 h, calibration cached). Another user's GPU job is running again, so the scheduler was restarted 11:44Z (PID 39554) per the free-GPU rule; runs resume from cached results. A reboot again would stop it (no @reboot entry, since crontab is shared)."
+  },
+  {
    "time": "2026-11-27T15:09Z",
    "text": "5032 waited ~11 h: its 4 GB request didn't fit c3d8's 3.2 GB unallocated; lowered to 3 GB, it then failed instantly (sbatch --wrap runs /bin/sh, no pipefail). Resubmitted as bash script 5033, running."
   }
@@ -392,6 +400,6 @@
  "jobs": [
   "5033 B10 test download (CPU, spark-c3d8)",
   "5028-5031 B12 dynamics seeds 2-5",
-  "dual-rtx: SC1 scheduler waiting (detached; checks every 30 min; launches 4k on GPU0, 10k on GPU1 once no GPU process runs). Not monitored from here after 20:25Z; see HANDOVER.md there."
+  "dual-rtx: SC1 scheduler restarted 11:44Z after reboot, waiting for free GPUs (1 other-user GPU job); resumes at fold 1 (4k) and fold-0 S2M (10k)."
  ]
 }
