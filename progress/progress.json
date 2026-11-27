@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-27T08:17Z",
+ "updated": "2026-11-27T15:09Z",
  "phase": "B",
- "now": "Waiting: all three Spark GPU nodes are allocated by other users' jobs (hidden from squeue). B10 test download 5032 and B12 dynamics 5028-5031 are queued (reason Priority). Next: unlock test, snapshot, score.",
+ "now": "B10: test-set download 5033 running on spark-c3d8 (started 15:08Z). B12 dynamics 5028-5031 still queued; cluster full.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 47.0,
  "gpu_hours_cap": 300,
@@ -383,10 +383,14 @@
   {
    "time": "2026-11-27T08:17Z",
    "text": "GPU-h recomputed from sacct: 25 conf-* GPU jobs since 20 Nov = 47.04 GPU-h (measured allocation); laptop runs excluded."
+  },
+  {
+   "time": "2026-11-27T15:09Z",
+   "text": "5032 waited ~11 h: its 4 GB request didn't fit c3d8's 3.2 GB unallocated; lowered to 3 GB, it then failed instantly (sbatch --wrap runs /bin/sh, no pipefail). Resubmitted as bash script 5033, running."
   }
  ],
  "jobs": [
-  "5032 B10 test download (CPU, spark-c3d8)",
+  "5033 B10 test download (CPU, spark-c3d8)",
   "5028-5031 B12 dynamics seeds 2-5",
   "dual-rtx: SC1 scheduler waiting (detached; checks every 30 min; launches 4k on GPU0, 10k on GPU1 once no GPU process runs). Not monitored from here after 20:25Z; see HANDOVER.md there."
  ]
