@@ -1,0 +1,1 @@
+{"recordings": 264, "subjects": ["user24", "user25", "user26", "user27", "user28", "user29"], "seeds": [1, 2, 3, 4, 5], "arms": ["O", "T", "C", "R", "H", "L"], "archive_sha256": "c6bfdf5812c33289047e5321b69e12fce1c824c4fd1da081c873143b7db44f57", "predictions_sha256": "631d7c3a5eb0d9fce438d9f8d9365fd670e87bfe76321f6cf8a3a7a188b543e6"}

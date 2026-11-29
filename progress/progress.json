@@ -1,14 +1,16 @@
 {
- "updated": "2026-11-27T15:17Z",
+ "updated": "2026-11-29T16:59Z",
  "phase": "B",
- "now": "B10: scoring job 5034 queued for spark-c3d8 GPU (held by another user). B12 dynamics 5028-5031 queued.",
+ "now": "Phase B complete. Verdict NEGATIVE (L-T -0.23 points on the official test). Final whole-branch review next.",
  "deadline": "2026-11-28",
- "gpu_hours_used": 47.0,
+ "gpu_hours_used": 50.3,
  "gpu_hours_cap": 300,
  "plan_changes": [
   "2026-11-25: approved Codex commit 0bf6ac5 (probe leakage fixes, hardened B10 gate, B11 input validation). Pilot A2 representation verdict superseded; corrected rerun pending.",
   "C/R/H seeds 3-4 run on the workstation (RTX 4070) instead of the DGX Spark because spark-91d0 was drained; same code path as C2/R2.",
-  "L runs with infrastructure-lost evaluations (Codex usage limit / read-only resume) restart by ledger replay from the first lost index: L5 from 19 (original 65.27 % kept as sensitivity), L2 from 25, L4 from 12."
+  "L runs with infrastructure-lost evaluations (Codex usage limit / read-only resume) restart by ledger replay from the first lost index: L5 from 19 (original 65.27 % kept as sensitivity), L2 from 25, L4 from 12.",
+  "Input-only baseline scored on dev only; not in the test arm set, and the one-time test lock prevents adding it.",
+  "Idle GPU time charged: ~7 h (4808), ~2.8 h (5020 NFS), ~8.6 h (5020/5021 loops died). B12 seed 1 on laptop, seeds 2-5 on Slurm."
  ],
  "tasks": [
   {
@@ -64,8 +66,8 @@
    "id": "B4",
    "phase": "B",
    "name": "Shared evaluator",
-   "status": "doing",
-   "note": "evaluate.py + tests pass (silent=chance, held-out rows inert, separable >=0.95). Dev cache next"
+   "status": "done",
+   "note": "evaluate.py + tests; used by every arm (dev cache built per job)."
   },
   {
    "id": "B5",
@@ -106,22 +108,22 @@
    "id": "B10",
    "phase": "B",
    "name": "Single test unlock",
-   "status": "doing",
-   "note": "Test downloaded (5033: md5 OK, sha256 c6bfdf58..., 264 recordings). test_unlocked committed (52c369c). Scoring job 5034 queued on spark-c3d8."
+   "status": "done",
+   "note": "Test scored once (5034, 0.69 GPU-h): archive sha256 c6bfdf58..., 264 recordings; predictions sha256 631d7c3a... match manifest."
   },
   {
    "id": "B11",
    "phase": "B",
    "name": "Analysis and verdict",
-   "status": "doing",
-   "note": "analysis.py + scripts/analyze.py tested on synthetic predictions"
+   "status": "done",
+   "note": "NEGATIVE: test L 66.36 vs T 66.59 % (L-T -0.23, CI -0.84..+0.36); C 66.89, R 66.59, H 66.59, O 64.02. No LLM-specific credit. paper/followup/REPORT.md."
   },
   {
    "id": "B12",
    "phase": "B",
    "name": "Representation and dynamics",
-   "status": "doing",
-   "note": "Seed 1 done (laptop). Seeds 4, 5 running on laptop from 15:10Z; seeds 2, 3 wait for L2/L3."
+   "status": "done",
+   "note": "5 seeds (5028-5031 + laptop seed 1). T doubles E rate and history memory vs O; C and L indistinguishable from T."
   },
   {
    "id": "SC1",
@@ -399,11 +401,13 @@
   {
    "time": "2026-11-27T15:17Z",
    "text": "Test archive downloaded (5033, 4 min): md5 matches Tonic, 264 recordings, sha256 c6bfdf58...; committed test_unlocked (52c369c); snapshot 52c369c3a98f8bc3; scoring job 5034 submitted."
+  },
+  {
+   "time": "2026-11-29T16:59Z",
+   "text": "B10 done: test scored once (5034, 41.6 min). B12 done: dynamics 5028-5031. B11 verdict NEGATIVE: test L 66.36 %, T 66.59 %, L-T -0.23 (95 % CI -0.84..+0.36); L-C/H/R all negative, Holm p=1. Report paper/followup/REPORT.md. Total 50.26 GPU-h (measured)."
   }
  ],
  "jobs": [
-  "5034 B10 test scoring (spark-c3d8, queued)",
-  "5028-5031 B12 dynamics seeds 2-5",
   "dual-rtx: SC1 scheduler restarted 11:44Z after reboot, waiting for free GPUs (1 other-user GPU job); resumes at fold 1 (4k) and fold-0 S2M (10k)."
  ]
 }
