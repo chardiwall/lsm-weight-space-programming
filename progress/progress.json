@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-30T06:12Z",
+ "updated": "2026-11-30T07:35Z",
  "phase": "C",
- "now": "Phase C pilot done (7 evaluations valid). S 33.2 -> 45.9 % kept; M 33.2 % (rewrite 25.9 rejected); W 45.0 % (rewrite 32.7 rejected). Waiting for owner go/no-go.",
+ "now": "Phase C arm S full study running: 3 seeds x B = 20, scored on 890 recordings, 4 confirmation subjects held out. Started 07:25Z.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 50.3,
  "gpu_hours_cap": 300,
@@ -11,7 +11,8 @@
   "L runs with infrastructure-lost evaluations (Codex usage limit / read-only resume) restart by ledger replay from the first lost index: L5 from 19 (original 65.27 % kept as sensitivity), L2 from 25, L4 from 12.",
   "Input-only baseline scored on dev only; not in the test arm set, and the one-time test lock prevents adding it.",
   "Idle GPU time charged: ~7 h (4808), ~2.8 h (5020 NFS), ~8.6 h (5020/5021 loops died). B12 seed 1 on laptop, seeds 2-5 on Slurm.",
-  "Phase C: init(network, batch) added; per-neuron population array; w_in >= 0; fixed-length views; spike-based history difference (protocol/phase-c-sources.md)."
+  "Phase C: init(network, batch) added; per-neuron population array; w_in >= 0; fixed-length views; spike-based history difference (protocol/phase-c-sources.md).",
+  "Phase C full study: arm S first; confirmation set user04/05/21/23 (187 recordings); noise floor from pilot M turn 0 on the scored set (S programs can ignore their seed); Codex isolated from user skills; 600 s cap."
  ],
  "tasks": [
   {
@@ -174,6 +175,13 @@
    "name": "C-pilot run (S, M, W, B = 1)",
    "status": "done",
    "note": "spark-c3d8 CPU jobs 5039-5046, 0 GPU-h. Noise floor accuracy 0.45 pts. Codex 250-445k input tokens/turn, 2-6 min/turn. Isolation leak: ~/.codex/skills loaded in every turn."
+  },
+  {
+   "id": "C-S-full",
+   "phase": "C",
+   "name": "Arm S full study (3 seeds x 20 turns)",
+   "status": "running",
+   "note": "Snapshot e053342643967b9c. Smoke 31-45 s per evaluation; noise floor accuracy 1.01 points (measured)."
   }
  ],
  "log": [
@@ -456,6 +464,10 @@
   {
    "time": "2026-11-30T06:12Z",
    "text": "Phase C pilot: S turn0 33.18 / turn1 45.91 (kept, held); M 33.18 / 25.91 (rejected, held on PR); W 45.00 / 32.73 (rejected, not held). Evaluations 9-33 s on c3d8 (measured). srun --no-requeue launch error recovered without extra Codex turns."
+  },
+  {
+   "time": "2026-11-30T07:35Z",
+   "text": "Arm S full study launched: units lsm-c-full-S-1..3, evaluations on spark-c3d8 (CPU only). Smoke 5047-5050, noise 5051-5052 done."
   }
  ],
  "jobs": [
