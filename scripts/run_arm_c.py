@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from lsm_conference.check import check_diagnosis  # noqa: E402
 from lsm_conference.diagnose import diagnostics, run_probes  # noqa: E402
-from lsm_conference.program import (InvalidProgram, bin_views, check_source, need, network,  # noqa: E402
+from lsm_conference.program import (BATCH, InvalidProgram, bin_views, check_source, need, network,  # noqa: E402
                                     read_diagnosis, simulate)
 
 SEED, NOISE_SEED, CAP_S = 1, 2, 3600
@@ -72,8 +72,8 @@ def score(src, seed, train_root, pilot, cap_s, start=None):
     raws, labels, subjects = pilot_data(train_root, pilot); ro = net['readout']
     clips = [c for r in raws for c in bin_views(r, net['pool'], net['dt'], ro['view_ms'], ro['views'])]
     out = simulate(src, seed, net, clips, timeout_s=left())
-    again = simulate(src, seed, net, clips[:2], timeout_s=left())
-    need(all(np.array_equal(again[k], out[k][:2]) for k in again), 'same seed gave different outputs')
+    again = simulate(src, seed, net, clips[:BATCH], timeout_s=left())
+    need(all(np.array_equal(again[k], out[k][:BATCH]) for k in again), 'same seed gave different outputs')
     if start is not None:
         need(np.array_equal(simulate(start, seed, ref, clips[:2], timeout_s=left())['binned'], out['binned'][:2]),
              'turn 0 may change only w_out and b_out of the start network')

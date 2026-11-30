@@ -111,3 +111,10 @@ def test_binning_at_dt_and_channel_layout():
     assert b.shape == (4, 2048)
     views = bin_views(raw, 2, .001, 1000, 2)
     assert len(views) == 2 and views[1].shape == (1000, 8192) and views[1][999, 4095] == 1
+
+
+def test_parallel_batches_give_the_same_result():
+    src = program(); net = network(src, 1)
+    clips = [clip(20, [(k % 20, k)]) for k in range(7)]
+    a, b = simulate(src, 1, net, clips, batch=2), simulate(src, 1, net, clips)
+    assert all(np.array_equal(a[k], b[k]) for k in a) and a['counts'][:, :7].trace() == 7

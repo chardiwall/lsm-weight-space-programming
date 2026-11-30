@@ -31,8 +31,8 @@ def test_l1_stats_by_hand():
     assert np.allclose(s['duration_s'], [.026, .063, .1])
     assert s['events_per_recording'] == [2, 2.5, 3]
     assert np.isclose(s['on_fraction'], .4)
-    occ = np.array(s['occupancy_permille'])
-    assert occ.shape == (2, 32, 32) and occ[1, 2, 1] == 1000 and occ[0, 31, 31] == 667 and occ[0, 2, 1] == 333
+    occ = np.array(s['occupancy_per_10k'])
+    assert occ.shape == (2, 32, 32) and occ[1, 2, 1] == 10000 and occ[0, 31, 31] == 6667 and occ[0, 2, 1] == 3333
     assert s['rate_50ms_hz'][0] == 40
 
 

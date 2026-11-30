@@ -39,7 +39,7 @@ def l1_stats(raws):
             'events_per_recording': [int(n.min()), float(np.median(n)), int(n.max())],
             'events_per_second_median': float(np.median(n / d)), 'on_fraction': on / n.sum(),
             'rate_50ms_hz': np.rint(sums[:keep] / seen[:keep] / BIN_S).astype(int).tolist(),
-            'occupancy_permille': np.rint(1000 * occupancy / np.maximum(total, 1)).astype(int).tolist()}
+            'occupancy_per_10k': np.rint(10000 * occupancy / np.maximum(total, 1)).astype(int).tolist()}
 
 
 def render_card(card, s):
@@ -54,9 +54,9 @@ def render_card(card, s):
              'Event rate over time (events per second, mean over recordings still running, 50 ms bins from the '
              'first event, up to the median duration):', '', ' '.join(map(str, s['rate_50ms_hz'])), '']
     for p, name in ((1, 'ON'), (0, 'OFF')):
-        lines += [f'Occupancy, {name} events, per mille of all {name} events; row y = 0..31 (top line y = 0), '
+        lines += [f'Occupancy, {name} events, per 10,000 of all {name} events; row y = 0..31 (top line y = 0), '
                   'column x = 0..31 (4 x 4 pooled pixels):', '', '```']
-        lines += [' '.join(f'{v:3d}' for v in row) for row in s['occupancy_permille'][p]] + ['```', '']
+        lines += [' '.join(f'{v:4d}' for v in row) for row in s['occupancy_per_10k'][p]] + ['```', '']
     return card[:card.index(HEADING) + len(HEADING)] + '\n'.join(lines)
 
 

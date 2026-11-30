@@ -13,7 +13,7 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
 - L1 statistics from the other 857 recordings; raw `.npy` rows are (x, y, p, t_ms). Duration = t_last - t_first +
   1 ms (the same +1 ms as `encode.encode`). Event rate: events per 50 ms bin from the first event, mean over the
   recordings that reach the bin, up to the median duration. Occupancy: 4 x 4 pooled pixel (x // 4, y // 4), per
-  mille of that polarity's events. All derived; no labels used.
+  10,000 of that polarity's events. All derived; no labels used.
 - Data card prose: written from the plan's description of the card approved on 30 Nov 2026; class names follow the
   DVS Gesture README order (label = README class number - 1). The owner checks the prose against the approved draft.
 
@@ -34,14 +34,14 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
   counted). Feature index = window * 500 + neuron. Decision: argmax_c sum_views (w_out @ f + b_out).
 - Checks: shapes, finite values, Dale's law on `w_rec` columns, `w_in >= 0` (the Phase B `Graph` rule, an addition
   to the plan's list), integer `delays >= 0`, population count and sizes, readout caps; spikes 0/1 each step; finite
-  state at the end; `build(seed)` hash equal in two calls and in every batch subprocess; the first 2 views
+  state at the end; `build(seed)` hash equal in two calls and in every batch subprocess; the first batch (32 views)
   reproduced exactly in a second run.
 - Caps: <= 8 populations, >= 20 neurons each, <= 8 windows, <= 4 views (plan, UNVERIFIED); view_ms <= 4000 and
   default wall-time cap 3,600 s per evaluation (UNVERIFIED, to be set in the pilot).
 - Sandbox: AST check (imports numpy and math only; no dunder names or attributes, no attribute starting with `_`;
   no `open`, `eval`, `exec`, `compile`, `getattr` and similar; no numpy file I/O such as `load`, `save`,
   `fromfile`, `memmap`, `lib`); `exec` with a restricted builtins dict whose `__import__` admits numpy and math
-  only; one subprocess per batch of 64 views, `python -I`, empty environment, empty temporary working directory,
+  only; one subprocess per batch of 32 views (batches run in parallel, one per 2 allocated cores), `python -I`, an environment holding only BLAS thread counts (2), empty temporary working directory,
   no data path (input arrives on stdin). Not an OS sandbox: there is no network namespace; the import allow-list is
   what blocks network access.
 - Self-check (`check.py`): synthetic Poisson events, 40 events per ms over all channels (UNVERIFIED, about the

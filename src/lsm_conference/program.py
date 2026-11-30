@@ -3,10 +3,12 @@ import builtins
 import hashlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +19,9 @@ from .features import FilterAccumulator
 N, CLASSES, MAX_POPULATIONS, MIN_POPULATION = 500, 11, 8, 20
 DTS, POOLS = (.00025, .0005, .001, .002), (2, 4)
 MAX_WINDOWS, MAX_VIEWS, MAX_VIEW_MS = 8, 4, 4000
-BIN_S, BATCH, SRC = .01, 64, str(Path(__file__).resolve().parents[1])
+BIN_S, BATCH, THREADS, SRC = .01, 32, 2, str(Path(__file__).resolve().parents[1])
+WORKERS = max(1, len(os.sched_getaffinity(0)) // THREADS)
+ENV = {k: str(THREADS) for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS')}
 IMPORTS = {'numpy', 'math'}
 NAMES = {'open', 'eval', 'exec', 'compile', 'globals', 'locals', 'vars', 'getattr', 'setattr', 'delattr', 'input',
          'breakpoint', 'memoryview', 'help', 'exit', 'quit', 'type', 'object', 'super', 'print'}
@@ -150,7 +154,7 @@ def _call(request, timeout_s):
     with tempfile.TemporaryDirectory() as cwd:
         try:
             r = subprocess.run([sys.executable, '-I', '-c', boot], input=buf.getvalue(), capture_output=True,
-                               timeout=timeout_s, env={}, cwd=cwd)
+                               timeout=timeout_s, env=ENV, cwd=cwd)
         except subprocess.TimeoutExpired:
             raise InvalidProgram('wall-time cap exceeded')
     need(r.returncode == 0, r.stderr.decode(errors='replace')[-2000:])
@@ -196,8 +200,9 @@ def network(src, seed, timeout_s=600):
 
 
 def simulate(src, seed, net, clips, tail_steps=0, zero_rec=False, timeout_s=3600, batch=BATCH):
-    deadline, outs = time.monotonic() + timeout_s, []
-    for lo in range(0, len(clips), batch):
+    deadline = time.monotonic() + timeout_s
+
+    def run(lo):
         x = hstack(clips[lo:lo + batch]).tocsr()
         req = {'mode': 'run', 'source': src, 'seed': seed, 'tail': tail_steps, 'zero_rec': zero_rec,
                'batch': len(clips[lo:lo + batch]), 'channels': clips[lo].shape[1], 'steps': x.shape[0],
@@ -205,7 +210,10 @@ def simulate(src, seed, net, clips, tail_steps=0, zero_rec=False, timeout_s=3600
         out = _call(req, deadline - time.monotonic())
         need(str(out['hash']) == net['hash'], 'build(seed) differs between runs')
         need(bool(np.isfinite(out['features']).all()), 'nonfinite features')
-        outs.append(out)
+        return out
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        outs = list(pool.map(run, range(0, len(clips), batch)))
     return {k: np.concatenate([o[k] for o in outs]) for k in ('features', 'counts', 'binned')}
 
 

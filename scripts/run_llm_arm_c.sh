@@ -1,18 +1,26 @@
 #!/bin/bash
 set -uo pipefail
-ARM=${1:?arm}; BUDGET=${2:?budget}; RUN=${3:?run dir}; TRAIN=${4:?train root}; STARTS=${5:-$RUN/starts}
+ARM=${1:?arm}; BUDGET=${2:?budget}; RUN=${3:?run dir on the evaluation host}; TRAIN=${4:?train root on the evaluation host}
+STARTS=${5:-$RUN/starts}
 MODEL=gpt-6-astra
 EFFORT=high
 REPO=$(cd "$(dirname "$0")/.." && pwd)
+HOST=${EVAL_HOST-}
+SRC=${EVAL_SRC:-$REPO}
+EPY=${EVAL_PY:-python3}
+SRUN=${EVAL_SRUN-}
+PILOT=${PILOT_JSON:-$SRC/protocol/pilot-c.json}
 LOCAL=$(realpath -m "${LLM_LOCAL:-$HOME/.cache/lsm-conf-llm/c-pilot/$ARM}")
 ISOLATE=(--ignore-user-config --ignore-rules)
-PY=(python3 "$REPO/scripts/run_arm_c.py")
-PILOT=(--pilot "${PILOT_JSON:-$REPO/protocol/pilot-c.json}")
 export PYTHONPATH=$REPO/src
+if [ -n "$HOST" ]; then R="$HOST:"; else R=; fi
+on() { if [ -n "$HOST" ]; then ssh "$HOST" "$1"; else bash -c "$1"; fi; }
+py() { local pre=$1; shift; on "cd $SRC && PYTHONPATH=$SRC/src $pre $EPY scripts/run_arm_c.py $*"; }
 for ((t = 0; t <= BUDGET; t++)); do
-  K=$(printf %03d "$t"); D=$LOCAL/turn-$K
-  [ -f "$RUN/$ARM/turn-$K/result.json" ] && continue
-  "${PY[@]}" prepare --arm "$ARM" --turn "$t" --budget "$BUDGET" --run "$RUN" --work "$D" --starts "$STARTS" || exit 1
+  K=$(printf %03d "$t"); D=$LOCAL/turn-$K; W=$RUN/work/$ARM/turn-$K
+  on "test -f $RUN/$ARM/turn-$K/result.json" && continue
+  py "" prepare --arm "$ARM" --turn "$t" --budget "$BUDGET" --run "$RUN" --work "$W" --starts "$STARTS" || exit 1
+  rm -rf "$D"; mkdir -p "$D"; rsync -a "$R$W/" "$D/" || exit 1
   echo "{\"arm\": \"$ARM\", \"turn\": $t, \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"codex\": \"$(codex --version 2>&1 | tail -1)\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
   CMD=(codex exec "${ISOLATE[@]}" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
        -C "$D" --json -o "$D/last-message.md" "Read prompt.md in this directory and follow it.")
@@ -32,8 +40,13 @@ for ((t = 0; t <= BUDGET; t++)); do
        -c 'sandbox_mode="workspace-write"' --skip-git-repo-check \
        --json -o "$D/last-message.md" "Continue: finish program.py as prompt.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done
-  "${PY[@]}" evaluate --arm "$ARM" --turn "$t" --run "$RUN" --work "$D" --train-root "$TRAIN" "${PILOT[@]}" || exit 1
-  if [ "$ARM" = M ] && [ "$t" = 0 ] && [ ! -f "$RUN/noise.json" ]; then
-    "${PY[@]}" noise --run "$RUN" --work "$D" --train-root "$TRAIN" "${PILOT[@]}" || exit 1
+  rsync -a "$D/" "$R$W/" || exit 1
+  if [ "$t" -gt 0 ] && [ "$ARM" != M ]; then
+    until on "test -f $RUN/noise.json"; do sleep 60; done
   fi
+  py "$SRUN" evaluate --arm "$ARM" --turn "$t" --run "$RUN" --work "$W" --train-root "$TRAIN" --pilot "$PILOT" || exit 1
+  if [ "$ARM" = M ] && [ "$t" = 0 ] && ! on "test -f $RUN/noise.json"; then
+    py "$SRUN" noise --run "$RUN" --work "$W" --train-root "$TRAIN" --pilot "$PILOT" || exit 1
+  fi
+  echo "$ARM turn $K evaluated $(date -u +%FT%TZ)"
 done
