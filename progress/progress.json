@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-30T05:20Z",
+ "updated": "2026-11-30T06:12Z",
  "phase": "C",
- "now": "Phase C pilot code P1-P5 written and tested (commits 6289141..4f581aa). Waiting for owner review before any data run or Codex turn.",
+ "now": "Phase C pilot done (7 evaluations valid). S 33.2 -> 45.9 % kept; M 33.2 % (rewrite 25.9 rejected); W 45.0 % (rewrite 32.7 rejected). Waiting for owner go/no-go.",
  "deadline": "2026-11-28",
  "gpu_hours_used": 50.3,
  "gpu_hours_cap": 300,
@@ -167,6 +167,13 @@
    "name": "Prompt and loop",
    "status": "done",
    "note": "run_arm_c.py + run_llm_arm_c.sh, 9 tests + fake-codex smoke run; no Codex call yet."
+  },
+  {
+   "id": "C-pilot",
+   "phase": "C",
+   "name": "C-pilot run (S, M, W, B = 1)",
+   "status": "done",
+   "note": "spark-c3d8 CPU jobs 5039-5046, 0 GPU-h. Noise floor accuracy 0.45 pts. Codex 250-445k input tokens/turn, 2-6 min/turn. Isolation leak: ~/.codex/skills loaded in every turn."
   }
  ],
  "log": [
@@ -445,6 +452,10 @@
   {
    "time": "2026-11-30T05:20Z",
    "text": "Phase C P1-P5 code: 179 tests run, 177 pass; 2 pre-existing failures (sealed-test checks after the B10 unlock). Nothing run on data."
+  },
+  {
+   "time": "2026-11-30T06:12Z",
+   "text": "Phase C pilot: S turn0 33.18 / turn1 45.91 (kept, held); M 33.18 / 25.91 (rejected, held on PR); W 45.00 / 32.73 (rejected, not held). Evaluations 9-33 s on c3d8 (measured). srun --no-requeue launch error recovered without extra Codex turns."
   }
  ],
  "jobs": [
