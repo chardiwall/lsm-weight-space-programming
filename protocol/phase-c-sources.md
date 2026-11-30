@@ -48,6 +48,14 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
   order of DVS Gesture rates), 2 views, seed 0; prints the weight hash, per-population rates, silent fraction and a
   run-time estimate for 220 recordings.
 
+## Full study, arm S: `scripts/make_full_data.py`, `protocol/confirm-c.json`
+
+- Confirmation set: `numpy.random.default_rng(20261124).choice` of 4 of the 23 sorted development subjects, without
+  replacement; all their recordings. `sha256` as for the pilot file. Measured (30 Nov 2026): user04, user05, user21,
+  user23; 187 recordings (17 per class); 890 development recordings remain for scoring.
+- Exposure: 36 pilot recordings come from these subjects (pilot diagnostics only; full-study chains start fresh);
+  the data card's L1 statistics include them, pooled over classes with no labels. Accepted and stated.
+
 ## P2 `src/lsm_conference/diagnose.py`
 
 - 1 Performance: accuracy, per-class recall, 11 x 11 confusion (rows true), top 5 off-diagonal cells, per-subject
