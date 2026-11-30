@@ -113,7 +113,7 @@ For each arm, take the turn-0 and the selected reservoir, freeze them, and fit r
 S runs alone before M and W, on the agent's recommendations:
 1. Codex isolation: separate `CODEX_HOME` and `HOME`, skills, plugins and apps off (the pilot leaked `~/.codex/skills`).
 2. Confirmation set: 4 of the 23 development subjects drawn with seed 20261124 (`protocol/confirm-c.json`, hashed).
-3. Probe subset redrawn from the scored set, stratified by class and subject.
+3. ~~Probe subset~~ dropped: the probes that simulate extra input (`run_probes`) already take one fixed recording per class from the scored list (11 tail views, 44 history views); every other diagnostic reuses the scoring features. Nothing would read a subset.
 4. Runner: score on the scored set (about 890 recordings, derived), a `confirm` action that runs once per seed, one folder per seed.
 5. Noise floor from S seed-1 turn 0 rebuilt with seed 2 (not M turn 0).
 6. Wall-time cap 600 s per evaluation (UNVERIFIED; S measured 8.5 s on 220 recordings).
