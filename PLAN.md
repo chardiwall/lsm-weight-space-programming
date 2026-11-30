@@ -158,8 +158,13 @@ For O, T and the selected L and C per seed: A2 probes P1–P5 and a 16-window re
 - **F3 Families and tasks:** Kaiser, Wijesinghe, Deckers ELSM; N-MNIST and SHD.
 - **F4 Transfer:** recurrent weights edited on one task, used on another with a refitted readout.
 
+## Phase C — diagnose, attribute, rewrite
+
+Separate study, planned in [PLAN-phase-c.md](PLAN-phase-c.md).
+
 ## History
 
 - **24 Nov 2026:** first draft reviewed by Claude.
 - **24 Nov 2026:** owner decisions recorded; split into Phase A and Phase B. T became the primary comparator (absorbing the scalar-gain arm); class-gain CMA-ES added; one patch space shared by C, R, H and L; building from scratch moved to F1.
 - **24 Nov 2026:** A2 replaced with compression-versus-readout probes; plan shortened; progress tracker added.
+- **30 Nov 2026:** Phase C moved to `PLAN-phase-c.md` and rewritten for 500 neurons.
