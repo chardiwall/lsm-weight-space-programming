@@ -128,6 +128,11 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
 - `predicted_effect` held: the metric (dot path in diagnostics.json) moved from the incumbent's value in the
   predicted direction by more than both `min_change` and the noise floor (absolute difference between the seed-1
   and seed-2 diagnostics of M turn 0). Computed by script; null when the metric is missing.
+- Usage limits: Codex reports `turn.failed` with "You've hit your usage limit ... try again at <time>". The runner
+  waits `LIMIT_WAIT_S` (1,800 s) and resumes the same thread with `-c sandbox_mode="workspace-write"`, up to
+  `LIMIT_TRIES` (24) times. A turn with no `turn.completed` event is never evaluated: the script exits with code 3,
+  and a relaunch redoes that turn from `prepare`, keeping the unfinished attempt as `turn-NNN.lost-<epoch>` for the
+  audit. Tested with a fake `codex` (limit then resume; limit that never clears).
 - `PILOT_JSON` overrides the pilot list (used for the smoke test with a fake `codex`).
 - Codex isolation (after the pilot, which loaded `~/.codex/skills` and opened two of them): `CODEX_HOME` and, for
   the Codex process only, `HOME` point to an otherwise empty folder holding a link to `~/.codex/auth.json`; flags

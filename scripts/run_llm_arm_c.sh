@@ -12,6 +12,7 @@ SRUN=${EVAL_SRUN-}
 PILOT=${PILOT_JSON:-$SRC/protocol/pilot-c.json}
 SEED=${RUN_SEED:-1}
 NOISE_ARM=${NOISE_ARM:-M}
+WAIT_S=${LIMIT_WAIT_S:-1800}; TRIES=${LIMIT_TRIES:-24}
 LOCAL=$(realpath -m "${LLM_LOCAL:-$HOME/.cache/lsm-conf-llm/$(echo "$RUN" | tr / _)/$ARM}")
 export CODEX_HOME=$(realpath -m "${LLM_CODEX_HOME:-$HOME/.cache/lsm-conf-llm/codex-home}")
 mkdir -p "$CODEX_HOME"
@@ -26,7 +27,7 @@ for ((t = 0; t <= BUDGET; t++)); do
   K=$(printf %03d "$t"); D=$LOCAL/turn-$K; W=$RUN/work/$ARM/turn-$K
   on "test -f $RUN/$ARM/turn-$K/result.json" && continue
   py "" prepare --arm "$ARM" --seed "$SEED" --turn "$t" --budget "$BUDGET" --run "$RUN" --work "$W" --starts "$STARTS" || exit 1
-  rm -rf "$D"; mkdir -p "$D"; rsync -a "$R$W/" "$D/" || exit 1
+  [ -d "$D" ] && mv "$D" "$D.lost-$(date +%s)"; mkdir -p "$D"; rsync -a "$R$W/" "$D/" || exit 1
   echo "{\"arm\": \"$ARM\", \"turn\": $t, \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"codex\": \"$(codex --version 2>&1 | tail -1)\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
   CMD=("${CODEX[@]}" exec "${ISOLATE[@]}" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
        -C "$D" --json -o "$D/last-message.md" "Read prompt.md in this directory and follow it.")
@@ -36,16 +37,19 @@ for ((t = 0; t <= BUDGET; t++)); do
     grep -q '"thread_id"' "$D/events.jsonl" && break
     echo "codex launch failed (attempt $launch): $(tail -1 "$D/stderr.txt")"; sleep 60
   done
-  for attempt in $(seq 24); do
+  for attempt in $(seq "$TRIES"); do
     grep -q '"type":"turn.completed"' "$D/events.jsonl" && break
     grep -qi -E "usage limit|rate limit" "$D/events.jsonl" "$D/stderr.txt" || break
-    sleep 1800
+    echo "$ARM turn $K: usage limit, waiting $WAIT_S s (attempt $attempt): $(grep -o 'try again at [^.\"]*' "$D/events.jsonl" | tail -1)"; sleep "$WAIT_S"
     THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
     [ -n "$THREAD" ] || break
     (cd "$D" && "${CODEX[@]}" exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" \
        -c 'sandbox_mode="workspace-write"' --skip-git-repo-check \
        --json -o "$D/last-message.md" "Continue: finish program.py as prompt.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done
+  if ! grep -q '"type":"turn.completed"' "$D/events.jsonl"; then
+    echo "$ARM turn $K: no completed Codex turn, stopping without evaluation $(date -u +%FT%TZ)"; exit 3
+  fi
   rsync -a "$D/" "$R$W/" || exit 1
   if [ "$t" -gt 0 ] && [ "$ARM" != "$NOISE_ARM" ]; then
     until on "test -f $RUN/noise.json"; do sleep 60; done
