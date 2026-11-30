@@ -53,6 +53,14 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
 - Confirmation set: `numpy.random.default_rng(20261124).choice` of 4 of the 23 sorted development subjects, without
   replacement; all their recordings. `sha256` as for the pilot file. Measured (30 Nov 2026): user04, user05, user21,
   user23; 187 recordings (17 per class); 890 development recordings remain for scoring.
+- Scored set: `protocol/scored-c.json`, the development recordings outside the confirmation set (890, measured),
+  passed to the runner as `--pilot` / `PILOT_JSON`; it carries the confirmation file's hash.
+- Runner: `--seed k` (default 1) is the `build` seed, shown in the prompt and in each ledger row; one run folder per
+  seed. `noise --arm A` rebuilds `A/turn-000` with seed k + 1 (S for the full study; `NOISE_ARM` in the shell
+  script, default M as in the pilot); seeds 2 and 3 link `noise.json` to seed 1's. `confirm --arm A --pilot
+  protocol/confirm-c.json` scores the incumbent once with its own seed, writes `A/confirm/` and a ledger row of kind
+  `confirm` (never copied into a work folder), and refuses a second run. Wall-time cap 600 s per evaluation
+  (UNVERIFIED; S measured 8.5 s on 220 recordings, the pilot cap was 3,600 s).
 - Exposure: 36 pilot recordings come from these subjects (pilot diagnostics only; full-study chains start fresh);
   the data card's L1 statistics include them, pooled over classes with no labels. Accepted and stated.
 

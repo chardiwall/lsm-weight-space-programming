@@ -93,3 +93,37 @@ def test_noise_floor_from_second_seed(tmp_path):
     assert floor['performance.accuracy'] == 0 and 'structure.recurrent_blocks_pre->post.E->E.sum' in floor
     assert floor['structure.recurrent_blocks_pre->post.E->E.sum'] > 0
     assert [r['kind'] for r in ledger(tmp_path, 'M')] == ['turn', 'noise']
+
+
+def test_seed_reaches_prompt_build_and_ledger(tmp_path):
+    root, pilot = fake_data(tmp_path)
+    work = tmp_path / 'w'
+    common = ['--arm', 'S', '--turn', '0', '--run', str(tmp_path / 'run'), '--work', str(work), '--seed', '3']
+    main(['prepare', *common]); (work / 'program.py').write_text(program())
+    main(['evaluate', *common, '--train-root', str(root), '--pilot', str(pilot)])
+    assert 'build(3)' in (work / 'prompt.md').read_text() and ledger(tmp_path, 'S')[0]['seed'] == 3
+
+
+def test_noise_floor_from_s_turn_zero(tmp_path):
+    root, pilot = fake_data(tmp_path)
+    turn(tmp_path, root, pilot, 'S', 0, program())
+    main(['noise', '--arm', 'S', '--run', str(tmp_path / 'run'), '--train-root', str(root), '--pilot', str(pilot)])
+    assert (tmp_path / 'run/noise.json').exists() and ledger(tmp_path, 'S')[-1]['seed'] == 2
+
+
+def test_confirm_scores_incumbent_once_and_stays_hidden(tmp_path):
+    root, pilot = fake_data(tmp_path)
+    confirm = tmp_path / 'confirm.json'
+    confirm.write_text(json.dumps({'recordings': json.loads(pilot.read_text())['recordings'][11:]}))
+    turn(tmp_path, root, pilot, 'S', 0, program())
+    turn(tmp_path, root, pilot, 'S', 1, program().replace('* 0.5', '* 0.25'))
+    args = ['confirm', '--arm', 'S', '--run', str(tmp_path / 'run'), '--train-root', str(root), '--pilot', str(confirm)]
+    main(args)
+    row = ledger(tmp_path, 'S')[-1]
+    inc = json.loads((tmp_path / 'run/S/incumbent/result.json').read_text())
+    assert row['kind'] == 'confirm' and row['turn'] == inc['turn'] and row['program_sha256'] == inc['program_sha256']
+    assert row['status'] == 'ok' and (tmp_path / 'run/S/confirm/diagnostics.json').exists()
+    with pytest.raises(SystemExit, match='already'):
+        main(args)
+    work = turn(tmp_path, root, pilot, 'S', 2, program())
+    assert 'confirm' not in (work / 'ledger.jsonl').read_text() and not (work / 'confirm').exists()

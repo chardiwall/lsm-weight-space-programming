@@ -16,7 +16,7 @@ from lsm_conference.diagnose import diagnostics, run_probes  # noqa: E402
 from lsm_conference.program import (BATCH, InvalidProgram, bin_views, check_source, need, network,  # noqa: E402
                                     read_diagnosis, simulate)
 
-SEED, NOISE_SEED, CAP_S = 1, 2, 3600
+SEED, CAP_S = 1, 600
 CARD, PROMPT, PILOT = ROOT / 'protocol/data-card.md', ROOT / 'protocol/llm-prompt-c.md', ROOT / 'protocol/pilot-c.json'
 STARTS = {'M': ('maass', 'Maass, Natschlaeger & Markram 2002 reconstruction: current-based LIF, distance-dependent '
                          'E/I connectivity'),
@@ -29,10 +29,10 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def prompt(arm, turn, budget, incumbent, cap_s):
+def prompt(arm, turn, budget, incumbent, cap_s, seed=SEED):
     parts = dict(re.findall(r'=== (\w+) ===\n(.*?)(?=\n=== |\Z)', PROMPT.read_text(), re.S))
     key = 'rewrite' if turn else 'S0' if arm == 'S' else 'start0'
-    f = {'arm': arm, 'turn': turn, 'budget': budget, 'remaining': budget - turn, 'seed': SEED, 'cap_s': cap_s,
+    f = {'arm': arm, 'turn': turn, 'budget': budget, 'remaining': budget - turn, 'seed': seed, 'cap_s': cap_s,
          'incumbent': 'none yet' if incumbent is None else f'{incumbent:.4f}', 'paper': STARTS.get(arm, ('', ''))[1]}
     return parts['common'].format(situation=parts[key].format(**f), **f)
 
@@ -132,7 +132,7 @@ def evaluate(a):
     start_path = work / 'start/program.py'
     start = start_path.read_text() if a.turn == 0 and start_path.exists() else None
     inc = incumbent(arm_dir)
-    row, diag, net = run_candidate(a, src, SEED, start, 'turn')
+    row, diag, net = run_candidate(a, src, a.seed, start, 'turn')
     row['kept'] = diag is not None and (inc is None or row['accuracy'] > inc[0])
     noise = Path(a.run) / 'noise.json'
     row['noise_floor'] = noise.exists()
@@ -146,14 +146,26 @@ def evaluate(a):
 
 
 def noise(a):
-    base = Path(a.run) / 'M/turn-000'
-    row, diag, net = run_candidate(a, (base / 'program.py').read_text(), NOISE_SEED, None, 'noise')
+    base = Path(a.run) / a.arm / 'turn-000'
+    row, diag, net = run_candidate(a, (base / 'program.py').read_text(), a.seed + 1, None, 'noise')
     need(diag is not None, f'noise-floor run invalid: {row["error"]}')
     before = flatten(json.loads((base / 'diagnostics.json').read_text())); after = flatten(diag)
     floor = {k: abs(after[k] - before[k]) for k in before.keys() & after.keys()}
     (Path(a.run) / 'noise.json').write_text(json.dumps(dict(sorted(floor.items())), indent=1))
     row['kept'] = False
-    save(Path(a.run) / 'M/noise', None, diag, net, row)
+    save(Path(a.run) / a.arm / 'noise', None, diag, net, row)
+
+
+def confirm(a):
+    arm_dir = Path(a.run) / a.arm
+    if (arm_dir / 'confirm').exists():
+        sys.exit('confirmation set already scored')
+    inc = json.loads((arm_dir / 'incumbent/result.json').read_text())
+    a.turn = inc['turn']
+    row, diag, net = run_candidate(a, (arm_dir / 'incumbent/program.py').read_text(), inc['seed'], None, 'confirm')
+    row['kept'] = False
+    save(arm_dir / 'confirm', None, diag, net, row)
+    print(json.dumps({k: row.get(k) for k in ('arm', 'seed', 'turn', 'status', 'accuracy', 'wall_s')}))
 
 
 def prepare(a):
@@ -161,7 +173,7 @@ def prepare(a):
     shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True)
     shutil.copyfile(CARD, work / 'data-card.md')
     inc = incumbent(arm_dir)
-    (work / 'prompt.md').write_text(prompt(a.arm, a.turn, a.budget, inc and inc[0], a.cap_s))
+    (work / 'prompt.md').write_text(prompt(a.arm, a.turn, a.budget, inc and inc[0], a.cap_s, a.seed))
     if a.turn == 0 and a.arm in STARTS:
         (work / 'start').mkdir(); shutil.copyfile(Path(a.starts) / f'{STARTS[a.arm][0]}.py', work / 'start/program.py')
     for name in ('incumbent', 'last'):
@@ -175,14 +187,14 @@ def prepare(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('action', choices=['prepare', 'evaluate', 'noise'])
+    ap.add_argument('action', choices=['prepare', 'evaluate', 'noise', 'confirm'])
     ap.add_argument('--run', required=True); ap.add_argument('--arm', choices=['S', 'M', 'W'], default='M')
     ap.add_argument('--turn', type=int, default=0); ap.add_argument('--work', default='.')
     ap.add_argument('--budget', type=int, default=1); ap.add_argument('--starts')
     ap.add_argument('--train-root'); ap.add_argument('--pilot', default=str(PILOT))
-    ap.add_argument('--cap-s', type=float, default=CAP_S)
+    ap.add_argument('--cap-s', type=float, default=CAP_S); ap.add_argument('--seed', type=int, default=SEED)
     a = ap.parse_args(argv)
-    {'prepare': prepare, 'evaluate': evaluate, 'noise': noise}[a.action](a)
+    {'prepare': prepare, 'evaluate': evaluate, 'noise': noise, 'confirm': confirm}[a.action](a)
 
 
 if __name__ == '__main__':

@@ -21,6 +21,13 @@ def confirm_document(records, n=CONFIRM_SUBJECTS):
     return body | {'sha256': hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()}
 
 
+def scored_document(records, confirm):
+    held_out = set(confirm['recordings'])
+    body = {'confirm_sha256': confirm['sha256'],
+            'recordings': sorted(r['path'] for r in records if r['path'] not in held_out)}
+    return body | {'sha256': hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--train-root', required=True)
@@ -28,8 +35,10 @@ def main(argv=None):
     records = development_records(a.train_root)
     doc = confirm_document(records)
     (ROOT / 'protocol/confirm-c.json').write_text(json.dumps(doc, indent=1) + '\n')
+    scored = scored_document(records, doc)
+    (ROOT / 'protocol/scored-c.json').write_text(json.dumps(scored, indent=1) + '\n')
     print(f'confirmation subjects {doc["subjects"]}: {len(doc["recordings"])} recordings, '
-          f'{len(records) - len(doc["recordings"])} scored; sha256 {doc["sha256"]}')
+          f'{len(scored["recordings"])} scored; sha256 {doc["sha256"]}, scored {scored["sha256"]}')
 
 
 if __name__ == '__main__':
