@@ -56,8 +56,10 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
 - Scored set: `protocol/scored-c.json`, the development recordings outside the confirmation set (890, measured),
   passed to the runner as `--pilot` / `PILOT_JSON`; it carries the confirmation file's hash.
 - Runner: `--seed k` (default 1) is the `build` seed, shown in the prompt and in each ledger row; one run folder per
-  seed. `noise --arm A` rebuilds `A/turn-000` with seed k + 1 (S for the full study; `NOISE_ARM` in the shell
-  script, default M as in the pilot); seeds 2 and 3 link `noise.json` to seed 1's. `confirm --arm A --pilot
+  seed. `noise --arm A` rebuilds `A/turn-000` with seed k + 1 (`NOISE_ARM` in the shell script, default M). Full
+  study: the pilot M turn-0 program (Astra's W_out) scored at seeds 1 and 2 on the scored set in `c-full/noise`;
+  each `seed-k/noise.json` links to it. An S program can ignore its seed (the pilot S turn 0 did: all 620 metrics
+  0), so S is not used for the floor. `confirm --arm A --pilot
   protocol/confirm-c.json` scores the incumbent once with its own seed, writes `A/confirm/` and a ledger row of kind
   `confirm` (never copied into a work folder), and refuses a second run. Wall-time cap 600 s per evaluation
   (UNVERIFIED; S measured 8.5 s on 220 recordings, the pilot cap was 3,600 s).
