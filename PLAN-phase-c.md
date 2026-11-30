@@ -108,6 +108,22 @@ For each arm, take the turn-0 and the selected reservoir, freeze them, and fit r
 - Optional: Fable 5.2 as a second LLM; L2 data card as its own condition.
 - Cost (derived, UNVERIFIED): about 15–21 h wall time (1.5–3 min simulation and diagnostics plus 3–5 min Astra per turn, 180 turns); about 50M input tokens, mostly cached.
 
+### Arm S first (owner, 30 Nov 2026)
+
+S runs alone before M and W, on the agent's recommendations:
+1. Codex isolation: separate `CODEX_HOME` and `HOME`, skills, plugins and apps off (the pilot leaked `~/.codex/skills`).
+2. Confirmation set: 4 of the 23 development subjects drawn with seed 20261124 (`protocol/confirm-c.json`, hashed).
+3. Probe subset redrawn from the scored set, stratified by class and subject.
+4. Runner: score on the scored set (about 890 recordings, derived), a `confirm` action that runs once per seed, one folder per seed.
+5. Noise floor from S seed-1 turn 0 rebuilt with seed 2 (not M turn 0).
+6. Wall-time cap 600 s per evaluation (UNVERIFIED; S measured 8.5 s on 220 recordings).
+7. Smoke test with a fake `codex`, B = 1, on the scored set.
+8. 3 seeds × B = 20 in parallel; evaluations on spark-c3d8.
+9. Audit each turn's command log for fitting.
+10. `confirm` per seed at the end.
+
+The clockwise ambiguity stays in the data card. Cost (derived, UNVERIFIED): 63 Astra turns, about 16–28M input tokens, about 1–2.5 h wall time without usage-limit pauses.
+
 ## Open items
 
 - Waiver of the one-file review for the pilot (owner). Agent recommendation: write P1–P5 without stopping after each file, but run nothing on data until the owner has reviewed all five.

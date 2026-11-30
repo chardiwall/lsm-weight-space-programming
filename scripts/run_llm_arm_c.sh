@@ -11,7 +11,11 @@ EPY=${EVAL_PY:-python3}
 SRUN=${EVAL_SRUN-}
 PILOT=${PILOT_JSON:-$SRC/protocol/pilot-c.json}
 LOCAL=$(realpath -m "${LLM_LOCAL:-$HOME/.cache/lsm-conf-llm/c-pilot/$ARM}")
-ISOLATE=(--ignore-user-config --ignore-rules)
+export CODEX_HOME=$(realpath -m "${LLM_CODEX_HOME:-$HOME/.cache/lsm-conf-llm/codex-home}")
+mkdir -p "$CODEX_HOME"
+ln -sfn "$HOME/.codex/auth.json" "$CODEX_HOME/auth.json"
+ISOLATE=(--ignore-user-config --ignore-rules -c skills.include_instructions=false -c features.plugins=false -c features.apps=false)
+CODEX=(env HOME="$CODEX_HOME" codex)
 export PYTHONPATH=$REPO/src
 if [ -n "$HOST" ]; then R="$HOST:"; else R=; fi
 on() { if [ -n "$HOST" ]; then ssh "$HOST" "$1"; else bash -c "$1"; fi; }
@@ -22,7 +26,7 @@ for ((t = 0; t <= BUDGET; t++)); do
   py "" prepare --arm "$ARM" --turn "$t" --budget "$BUDGET" --run "$RUN" --work "$W" --starts "$STARTS" || exit 1
   rm -rf "$D"; mkdir -p "$D"; rsync -a "$R$W/" "$D/" || exit 1
   echo "{\"arm\": \"$ARM\", \"turn\": $t, \"model\": \"$MODEL\", \"reasoning_effort\": \"$EFFORT\", \"codex\": \"$(codex --version 2>&1 | tail -1)\", \"started\": \"$(date -Iseconds)\"}" > "$D/launch.json"
-  CMD=(codex exec "${ISOLATE[@]}" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
+  CMD=("${CODEX[@]}" exec "${ISOLATE[@]}" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" -s workspace-write --skip-git-repo-check
        -C "$D" --json -o "$D/last-message.md" "Read prompt.md in this directory and follow it.")
   for launch in 1 2 3; do
     (cd "$D" && "${CMD[@]}" < /dev/null > "$D/events.jsonl" 2> "$D/stderr.txt") && break
@@ -36,7 +40,7 @@ for ((t = 0; t <= BUDGET; t++)); do
     sleep 1800
     THREAD=$(head -1 "$D/events.jsonl" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("thread_id",""))')
     [ -n "$THREAD" ] || break
-    (cd "$D" && codex exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" \
+    (cd "$D" && "${CODEX[@]}" exec resume "${ISOLATE[@]}" "$THREAD" -m "$MODEL" -c "model_reasoning_effort=\"$EFFORT\"" \
        -c 'sandbox_mode="workspace-write"' --skip-git-repo-check \
        --json -o "$D/last-message.md" "Continue: finish program.py as prompt.md says, then stop." < /dev/null >> "$D/events.jsonl" 2>> "$D/stderr.txt")
   done

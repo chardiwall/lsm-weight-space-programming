@@ -111,3 +111,8 @@ Units are seconds unless stated; `beta = exp(-dt/tau)`.
   predicted direction by more than both `min_change` and the noise floor (absolute difference between the seed-1
   and seed-2 diagnostics of M turn 0). Computed by script; null when the metric is missing.
 - `PILOT_JSON` overrides the pilot list (used for the smoke test with a fake `codex`).
+- Codex isolation (after the pilot, which loaded `~/.codex/skills` and opened two of them): `CODEX_HOME` and, for
+  the Codex process only, `HOME` point to an otherwise empty folder holding a link to `~/.codex/auth.json`; flags
+  `-c skills.include_instructions=false -c features.plugins=false -c features.apps=false`. Checked on 30 Nov 2026
+  (codex-cli 0.171.0): Astra listed no skill, plugin, app or instruction file. Without the `HOME` change it listed
+  `~/.agents/skills`.
